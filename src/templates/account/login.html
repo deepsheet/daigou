@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}登录 · {{ settings.SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+    <section class="card">
+        <h1 class="page-title">登录</h1>
+        <p class="page-sub">欢迎回来。</p>
+        <form method="post" action="{{ url_for('account.login') }}">
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <div class="form-row">
+                <label for="username">登录名</label>
+                <input class="input" id="username" name="username" required autofocus>
+            </div>
+            <div class="form-row">
+                <label for="password">密码</label>
+                <input class="input" id="password" name="password" type="password" required>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">登录</button>
+                <a class="small" href="{{ url_for('account.register') }}">还没有账号？去注册</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

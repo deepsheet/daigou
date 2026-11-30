@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}500 · {{ settings.SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card status-page">
+    <div class="status-icon">🫠</div>
+    <h1>500</h1>
+    <p class="muted">服务器出了点问题，已经记进日志了。稍后再试。</p>
+    <p><a class="btn btn-primary" href="{{ url_for('home.index') }}">回首页</a></p>
+</div>
+{% endblock %}

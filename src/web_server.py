@@ -1,0 +1,167 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+
+"""
+SnapGlobal Web 服务器入口
+
+只负责应用初始化与通用中间件；业务模块一律按 blueprint 开发，
+在「注册业务模块」处逐个挂载，不要在入口里写业务逻辑。
+"""
+
+import os
+import secrets
+import sys
+
+# 添加项目根目录到系统路径（gunicorn 拉 src.web_server:app 时依赖它）
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+import redis
+from flask import Flask, jsonify, render_template
+
+from src.common import auth, db
+from src.common.utils import fmt_date, fmt_time
+from src.logger import logger
+from config import settings
+
+# ============================================================
+# Flask 应用
+# ============================================================
+app = Flask(__name__, static_folder='static', template_folder='templates')
+
+# 🔴 必须设置 SECRET_KEY：不设时生成随机值，多 worker 之间不共享，重启即失效
+_secret_key = os.environ.get('SECRET_KEY')
+if not _secret_key:
+    _secret_key = secrets.token_hex(32)
+    logger.warning("⚠️ 未设置 SECRET_KEY 环境变量，已生成临时随机密钥（重启失效，多 worker 不共享）")
+app.secret_key = _secret_key
+
+# ============================================================
+# Session：默认落文件（本地零依赖）；线上多 worker 用 SESSION_TYPE=redis
+# ============================================================
+from flask_session import Session  # noqa: E402
+
+app.config['SESSION_PERMANENT'] = True
+app.config['PERMANENT_SESSION_LIFETIME'] = 86400 * 7  # 7 天过期
+app.config['SESSION_KEY_PREFIX'] = 'snapglobal-session:'
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+
+if os.environ.get('SESSION_TYPE', 'filesystem').lower() == 'redis':
+    app.config['SESSION_TYPE'] = 'redis'
+    app.config['SESSION_REDIS'] = redis.Redis(
+        host=os.environ.get('REDIS_HOST', '127.0.0.1'),
+        port=int(os.environ.get('REDIS_PORT', '6379')),
+        password=os.environ.get('REDIS_PASSWORD') or None,
+        socket_timeout=2,
+        socket_connect_timeout=2,
+    )
+    logger.info("Redis Session 已初始化")
+else:
+    session_dir = os.environ.get(
+        'SESSION_FILE_DIR',
+        os.path.join(os.path.dirname(__file__), '..', 'userdata', 'sessions')
+    )
+    os.makedirs(session_dir, exist_ok=True)
+    app.config['SESSION_TYPE'] = 'filesystem'
+    app.config['SESSION_FILE_DIR'] = session_dir
+    logger.info("File Session 已初始化（本地模式）")
+Session(app)
+
+# 开发模式：模板和静态文件不缓存
+if os.environ.get('FLASK_ENV') == 'development':
+    app.config['TEMPLATES_AUTO_RELOAD'] = True
+    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+
+# 允许 /api/* 跨域（后续拍照识图接口会被移动端 / 小程序调用）
+from flask_cors import CORS  # noqa: E402
+
+CORS(app, resources={r"/api/*": {"origins": "*", "allow_headers": "*"}})
+
+# ============================================================
+# 模板全局：配置与格式化助手
+# ============================================================
+app.jinja_env.globals['settings'] = settings
+app.jinja_env.filters['fmt_time'] = fmt_time
+app.jinja_env.filters['fmt_date'] = fmt_date
+
+# ============================================================
+# 请求钩子
+# ============================================================
+@app.before_request
+def _load_user():
+    auth.load_current_user()
+
+
+@app.teardown_request
+def _close_db(exc):
+    db.close_request_conn(exc)
+
+
+# ============================================================
+# 注册业务模块
+# ============================================================
+from src.home import home_bp  # noqa: E402
+from src.account import account_bp  # noqa: E402
+
+app.register_blueprint(home_bp)
+app.register_blueprint(account_bp, url_prefix='/account')
+logger.info('业务模块注册完成')
+
+# ============================================================
+# 基础路由
+# ============================================================
+@app.route('/api/health')
+def health():
+    """健康检查：restart.sh、deploy.sh 靠它判断服务是否真的起来了"""
+    db_ok = True
+    try:
+        db.query_one('SELECT 1 AS ok')
+    except Exception as exc:  # 数据库未初始化时也要能回答「服务在跑」
+        db_ok = False
+        logger.debug('health db check failed: %s', exc)
+    return jsonify(status='ok', service=settings.SITE_NAME_EN, db=db_ok)
+
+
+@app.after_request
+def add_security_headers(response):
+    """通用安全响应头"""
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'SAMEORIGIN'
+    response.headers['Referrer-Policy'] = 'no-referrer-when-downgrade'
+    return response
+
+
+# ============================================================
+# 错误页
+# ============================================================
+@app.errorhandler(403)
+def error_403(_e):
+    return render_template('errors/403.html'), 403
+
+
+@app.errorhandler(404)
+def error_404(_e):
+    return render_template('errors/404.html'), 404
+
+
+@app.errorhandler(500)
+def error_500(_e):
+    logger.exception('服务器内部错误')
+    return render_template('errors/500.html'), 500
+
+
+def run_server(host='0.0.0.0', port=None):
+    """
+    启动 Web 服务器（本地开发用，生产走 gunicorn）
+
+    @param {str} host - 主机地址
+    @param {int} port - 端口号，默认取环境变量 PORT，再退回 8004
+    """
+    port = int(port or os.environ.get('PORT', '8004'))
+    logger.info(f"启动 Web 服务器，监听 {host}:{port}")
+    debug_mode = os.environ.get('FLASK_ENV') == 'development'
+    app.run(host=host, port=port, debug=debug_mode, use_reloader=debug_mode)
+
+
+if __name__ == "__main__":
+    run_server()

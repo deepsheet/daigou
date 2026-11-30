@@ -1,0 +1,20 @@
+# ===== 密钥与本地配置（绝不入库）=====
+config/dbconfig.py
+config/llmconfig.py
+.env
+
+# 部署脚本：含服务器地址与 SSH 密钥路径，只在本地维护
+deploy.sh
+
+# ===== 运行时产物 =====
+logs/
+userdata/
+__pycache__/
+*.pyc
+venv/
+
+# ===== 本地临时与系统文件 =====
+temp/
+debug/
+.DS_Store
+.waylog/
