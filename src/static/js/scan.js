@@ -267,4 +267,10 @@
         var file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
         handleFile(file);
     });
+
+    // 关键词搜索结果：服务端已经把 payload 塞进来了，直接渲染
+    if (window.__SCAN_INITIAL__) {
+        show(dropzone, false);
+        render(window.__SCAN_INITIAL__);
+    }
 })();

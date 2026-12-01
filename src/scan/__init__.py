@@ -14,7 +14,7 @@ import time
 import uuid
 from datetime import datetime
 
-from flask import Blueprint, jsonify, render_template, request, session
+from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 
 from config import settings
 from src.logger import logger
@@ -100,13 +100,26 @@ def _fail(code, status, **extra):
     return jsonify(body), status
 
 
-# ============================================================
-# 页面
-# ============================================================
-@scan_bp.route('/scan')
-def index():
-    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'))
-    session['lang'] = lang
+def _payload(scan_id, mode, detected, products, elapsed=0.0, image_kb=0.0):
+    """统一的结果结构：接口返回、首页关键词搜索、页面首屏预渲染共用"""
+    return {
+        'ok': True,
+        'scan_id': scan_id,
+        'mode': mode,
+        'detected': detected,
+        'products': products,
+        'count': len(products),
+        'meta': {
+            'elapsed': elapsed,
+            'usd_cny': fx.usd_cny(),
+            'currency': 'USD',
+            'image_kb': image_kb,
+            'catalog': 'mock',
+        },
+    }
+
+
+def _render_scan(lang, initial=None, query=''):
     return render_template(
         'scan/index.html',
         lang=lang,
@@ -114,7 +127,47 @@ def index():
         other_lang='zh' if lang == 'en' else 'en',
         max_mb=MAX_MB,
         usd_cny=fx.usd_cny(),
+        initial=initial,
+        query=query,
     )
+
+
+# ============================================================
+# 页面
+# ============================================================
+@scan_bp.route('/scan')
+def index():
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'))
+    session['lang'] = lang
+    return _render_scan(lang)
+
+
+@scan_bp.route('/search')
+def search():
+    """首页搜索框：关键词直接出一屏结果（第一期复用 mock 检索，不调模型）"""
+    query = (request.args.get('q') or '').strip()[:60]
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'))
+    session['lang'] = lang
+    if not query:
+        return redirect(url_for('scan.index'))
+
+    detected = {
+        'source': 'mock',
+        'scenario': catalog.scenario_for(query),
+        'category': query,
+        'brand': '',
+        'color': '',
+        'material': '',
+        'title_en': query,
+        'title_zh': query,
+        'keywords_zh': [query],
+        'keywords_en': [query],
+        'confidence': 0.0,
+    }
+    products = catalog.search(detected, limit=settings.MAX_RESULTS_PER_SEARCH)
+    payload = _payload(uuid.uuid4().hex, 'mock', detected, products)
+    logger.info('关键词搜索 q=%s scenario=%s products=%d', query, detected['scenario'], len(products))
+    return _render_scan(lang, initial=payload, query=query)
 
 
 # ============================================================
@@ -173,21 +226,7 @@ def api_scan():
 
     elapsed = round(time.time() - started, 2)
     mode = 'mock-fallback' if detected.get('fallback') else detected.get('source', 'mock')
-    payload = {
-        'ok': True,
-        'scan_id': scan_id,
-        'mode': mode,
-        'detected': detected,
-        'products': products,
-        'count': len(products),
-        'meta': {
-            'elapsed': elapsed,
-            'usd_cny': fx.usd_cny(),
-            'currency': 'USD',
-            'image_kb': round(size / 1024, 1),
-            'catalog': 'mock',
-        },
-    }
+    payload = _payload(scan_id, mode, detected, products, elapsed, round(size / 1024, 1))
     _save_record(scan_id, payload)
     logger.info(
         '识图完成 scan_id=%s mode=%s category=%s products=%d elapsed=%ss',

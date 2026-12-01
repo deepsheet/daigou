@@ -180,3 +180,65 @@ def search(detected, limit=20):
         row['rank'] = rank + 1
         row['cheapest'] = rank == 0
     return rows[:limit]
+
+
+# ============================================================
+# 首页橱窗：海内外价对比
+# ============================================================
+# 美国零售价 / 中国到手价的倍数，按商品 id 稳定取，保证刷新后数值不变
+OVERSEAS_FACTORS = (1.8, 2.15, 2.4, 2.65, 2.9, 3.2)
+
+HOME_ROWS = (
+    ('sneakers', 'Sneakers', '运动鞋'),
+    ('tote', 'Bags', '包袋'),
+    ('earbuds', 'Audio', '数码音频'),
+)
+
+
+def _overseas_price(row):
+    """模拟海外零售价：中国到手价 × 倍数，并用 .99 结尾更像真实标价"""
+    digest = hashlib.sha1(('overseas-%s' % row['id']).encode('utf-8')).digest()
+    factor = OVERSEAS_FACTORS[digest[0] % len(OVERSEAS_FACTORS)]
+    raw = row['total_usd'] * factor
+    return round(int(raw) + 0.99, 2)
+
+
+def marketplace_feed(per_row=8):
+    """
+    首页三排橱窗数据：每件商品同时给出中国到手价与海外零售价。
+
+    @param {int} per_row - 每排商品数
+    @returns {list} [{key, title_en, title_zh, items: [...]}]
+    """
+    rows = []
+    for key, title_en, title_zh in HOME_ROWS:
+        items = search({'scenario': key}, limit=per_row)
+        for item in items:
+            overseas = _overseas_price(item)
+            item['overseas_usd'] = overseas
+            item['save_usd'] = round(overseas - item['total_usd'], 2)
+            item['save_pct'] = int(round((1 - item['total_usd'] / overseas) * 100))
+        rows.append({
+            'key': key,
+            'title_en': title_en,
+            'title_zh': title_zh,
+            'products': items,
+        })
+    return rows
+
+
+# 首页搜索框 / 关键词检索：把用户输入的词映射到已有的演示场景
+SCENARIO_KEYWORDS = {
+    'sneakers': ('sneaker', 'shoe', 'trainer', '鞋', '板鞋', '帆布鞋', '运动鞋', '小白鞋'),
+    'tote': ('bag', 'tote', 'handbag', '包', '托特', '帆布包', '手提'),
+    'earbuds': ('earbud', 'headphone', 'earphone', 'audio', '耳机', '蓝牙', '音频'),
+}
+
+
+def scenario_for(keyword):
+    """关键词 → 演示场景；命中不了返回空串（走通用 mock 商品）"""
+    text = (keyword or '').lower()
+    for scenario, words in SCENARIO_KEYWORDS.items():
+        if any(word in text for word in words):
+            return scenario
+    return ''

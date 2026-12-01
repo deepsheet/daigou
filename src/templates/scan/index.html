@@ -97,5 +97,6 @@
 
 {% endblock %}
 {% block scripts %}
+{% if initial %}<script>window.__SCAN_INITIAL__ = {{ initial | tojson }};</script>{% endif %}
 <script src="{{ url_for('static', filename='js/scan.js') }}"></script>
 {% endblock %}

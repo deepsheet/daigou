@@ -59,7 +59,7 @@ curl http://127.0.0.1:8004/api/health
 | 数据库 | `daigou` |
 | 表前缀 | `dg_`（如 `dg_users`） |
 | 环境变量前缀 | `DG_`（如 `DG_IMAGE_MAX_MB`） |
-| 部署目录 | `/alidata/www/daigou` |
+| 部署目录 | `/opt/daigou` |
 | 端口 | `8004` |
 
 配置只有三层，互不混用：
@@ -128,6 +128,17 @@ LLM_MODELS = {'vision': {
 - 到手价不含关税/税费，页面已标注；美国 de minimis 规则变化后需要按品类重算。
 - 不做订单、不做支付、不做代下单（平台不开放第三方下单接口，见 README「后续路线」）。
 
+
+## 首页（深色商城风格）
+
+`/` 是一屏深色商城首页，数据来自 `src/services/catalog.py` 的 `marketplace_feed()`：
+
+- **三排斜向自动滚动橱窗**：纯 CSS `animation`，相邻排反向滚动，鼠标悬停暂停，`prefers-reduced-motion` 下自动停止
+- **海内外价对比**：每张卡片同时给出「美国零售价」（模拟值 = 中国到手价 × 1.8~3.2，`.99` 结尾）与「中国到手价」，并按差额算出「省 X%」
+- **搜索**：`GET /search?q=` 直接出一屏结果（第一期复用 mock 检索，不调模型），首页搜索框与分类胶囊都指向它
+- **深色主题**：只作用于首页（`body.theme-dark` 覆盖 CSS 变量），登录/识图等页面保持浅色
+
+橱窗数据全部是演示数据，接真实联盟接口后 `marketplace_feed()` 内部换成真实价格即可，模板不用动。
 ## Google 登录
 
 登录页在配置了 Google OAuth 之后会多出 `Continue with Google` 按钮（没配置时按钮自动隐藏，不影响账号密码登录）。
@@ -206,16 +217,42 @@ python src/web_server.py
 
 ## 部署
 
+**线上环境**（已部署，2026-12-01）
+
+| 项目 | 值 |
+| --- | --- |
+| 服务器 | 阿里云轻量应用服务器 · Alibaba Cloud Linux 4 · Python 3.11.6 · MySQL 8.0.46 |
+| 公网地址 | `http://112.126.88.60:8004/`（需在控制台防火墙放行 8004，见下方红字） |
+| 代码目录 | `/opt/daigou`（同一目录下 `venv/`、`logs/`、`userdata/`） |
+| 进程 | systemd 服务 `daigou`：`gunicorn` + gevent，3 worker，`Restart=always`，开机自启 |
+| 数据库 | `daigou`（MySQL 账号 `daigou_app`，仅对该库有权限；root 凭据不落盘到项目里） |
+| 配置 | `config/dbconfig.py`、`config/llmconfig.py`、`config/service.env` 只在服务器上生成 |
+
 ```bash
-./deploy.sh                            # 同步 → 依赖有变化才装 → 建库 → 重启 → 验证
-./deploy.sh --skip-db                  # 不动数据库
-UPDATE_DEPENDENCIES=true ./deploy.sh   # 强制重装依赖
+./deploy.sh                  # 同步 → 依赖有变化才装 → 写配置 → 建库 → 重启 → 验证
+./deploy.sh --skip-db        # 不动数据库
+FORCE_DEPS=true ./deploy.sh  # 强制重装依赖
 ```
 
-- `deploy.sh` 含服务器地址与 SSH 密钥路径，**不随仓库发布**，只在本地维护
-- 首次部署全自动：生成 `config/dbconfig.py`（`DG_DB_*` 可覆盖）→ 建 venv → 装依赖 → 跑 `init_db.py`
-  → 重启 → 校验 `/api/health` 的 `db` 字段与首页 → 注册 `@reboot` 开机自启
-- 🔴 服务器系统 python3 只有 3.6，跑不了 Flask 2.3（要求 ≥3.8），线上必须走 venv
-- 🔴 依赖必须能拿到 cp39 manylinux 轮子（CentOS 7 限制）：`gevent<25`、`urllib3<2`
-- 管理员默认 `admin / admin123456`，**首次登录后立刻改密码**
-- 部署失败会自动打印 `logs/gunicorn_error.log` 尾部，不会把挂着的站点报成成功
+- `deploy.sh` 走 SSH 密钥认证（`admin@112.126.88.60`，密钥 `~/.ssh/syppo_deploy`，admin 有免密 sudo），
+  **含服务器地址，不随仓库发布**；本机 Windows 没有 sshpass，脚本在 Git Bash 里跑（`bash deploy.sh`）
+- 只同步运行期文件（`venv/`、`logs/`、`userdata/`、`__pycache__/` 与线上密钥配置全部排除），
+  线上的 `dbconfig.py` / `llmconfig.py` / `service.env` **部署时永不覆盖**
+- `SECRET_KEY` 落在 `config/service.env`，只生成一次（多 worker 共享、重启不丢会话）；
+  管理员初始密码落在 `config/.admin_password`（仅 root 可读），首次登录后请立刻改密
+- 运维命令：
+  ```bash
+  sudo systemctl status daigou
+  sudo systemctl restart daigou
+  sudo journalctl -u daigou -n 50
+  tail -f /opt/daigou/logs/gunicorn_error.log
+  ```
+- 🔴 **外网打不开先看控制台防火墙**：本机系统防火墙（iptables/firewalld）是关的，
+  拦包的是轻量应用服务器的「防火墙」。控制台 → 实例 → 防火墙 → 添加规则（TCP、8004、0.0.0.0/0）
+- 🔴 服务器系统 `python3` 是 3.11，但线上仍走 `venv`：依赖装在项目内，不污染系统环境
+- 🔴 `requirements.txt` 里的 `gevent<25`、`urllib3<2` 上界是给旧机器的兜底，本机 3.11 装的是
+  可以拿到 wheel 的版本；加新依赖前先在服务器上试装
+- 本地开发照旧用 `restart.sh`（`daemon=True` 后台跑）；线上由 systemd 托管，
+  部署时用 `gunicorn.systemd.conf.py`（由 `deploy.sh` 生成，覆盖 `daemon=False` 前台运行）
+- 部署失败会自动打印 `systemctl status` 与 `logs/gunicorn_error.log` 尾部，不会把挂着的站点报成成功
+

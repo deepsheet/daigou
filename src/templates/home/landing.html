@@ -1,71 +1,98 @@
 {% extends 'base.html' %}
-{% block title %}{{ settings.SITE_NAME }} · {{ settings.SITE_SLOGAN }}{% endblock %}
+{% block body_class %}theme-dark{% endblock %}
+{% block title %}{{ settings.SITE_NAME_EN }} — US vs China price gaps{% endblock %}
 {% block content %}
 
-<section class="hero">
-    <span class="hero-eyebrow">{{ settings.SITE_NAME_EN }} · 拍照跨境代购</span>
-    <h1>拍一张照片<br>找到中国的<span class="hero-strong">同款好价</span></h1>
-    <p>
-        在国外看到想买的东西，却不知道它叫什么、上哪儿买更便宜？
-        拍下它，我们帮你在中国电商平台里找到同款，给你一条更划算的购买链接。
-    </p>
-    <div class="hero-actions">
-        <a class="btn btn-primary" href="{{ url_for('scan.index') }}">立即拍照识货</a>
-        {% if g.user %}
-            <a class="btn btn-outline" href="{{ url_for('scan.index') }}">拍照识货</a>
-        {% else %}
-            <a class="btn btn-outline" href="{{ url_for('account.register') }}">免费注册</a>
-        {% endif %}
+<section class="shop-hero">
+    <div class="shop-hero-glow" aria-hidden="true"></div>
+    <span class="hero-eyebrow">{{ t('home_eyebrow') }}</span>
+    <h1 class="shop-title">{{ t('home_h1')|safe }}</h1>
+    <p class="shop-sub">{{ t('home_sub') }}</p>
+
+    <form class="shop-search" method="get" action="{{ url_for('scan.search') }}">
+        <input class="shop-search-input" type="search" name="q" placeholder="{{ t('home_search_ph') }}"
+               aria-label="{{ t('home_search_ph') }}">
+        <button class="btn btn-primary shop-search-btn" type="submit">{{ t('home_search_btn') }}</button>
+    </form>
+
+    <div class="shop-quick">
+        {% for row in rows %}
+            <a class="quick-chip" href="{{ url_for('scan.search', q=row.title_en) }}">
+                {{ row.title_zh if ui_lang == 'zh' else row.title_en }}
+            </a>
+        {% endfor %}
+        <a class="quick-chip quick-chip-ghost" href="{{ url_for('scan.index') }}">📷 {{ t('home_scan_cta') }}</a>
     </div>
-    <div class="hero-note">
-        <span class="pill pill-ok">🧪 识图已上线</span>
-        <span>拍照 → 千问识图 → 比价列表（当前商品为演示数据）。</span>
+
+    <dl class="shop-stats">
+        <div><dt>{{ t('home_stat_1_v') }}</dt><dd>{{ t('home_stat_1_l') }}</dd></div>
+        <div><dt>{{ t('home_stat_2_v') }}</dt><dd>{{ t('home_stat_2_l') }}</dd></div>
+        <div><dt>{{ t('home_stat_3_v') }}</dt><dd>{{ t('home_stat_3_l') }}</dd></div>
+    </dl>
+</section>
+
+<section class="marquee-zone">
+    <div class="marquee-head">
+        <h2>{{ t('home_rows_title') }}</h2>
+        <span class="marquee-sub">{{ t('home_rows_sub') }}</span>
+    </div>
+
+    <div class="rails">
+    {% for row in rows %}
+    <div class="rail rail-{{ loop.index }}">
+        <div class="rail-track {{ 'rail-track-reverse' if loop.index is even else '' }}">
+            {% for repeat in range(2) %}
+                {% for item in row.products %}
+                <a class="deal-card" href="{{ url_for('scan.search', q=item.title_en) }}">
+                    <span class="deal-thumb deal-thumb-{{ item.platform }}">{{ item.emoji }}</span>
+                    <span class="deal-body">
+                        <span class="deal-top">
+                            <span class="deal-platform {{ 'pdd' if item.platform == 'pdd' else 'tb' }}">{{ item.platform_name }}</span>
+                            <span class="deal-save">{{ t('home_save', pct=item.save_pct) }}</span>
+                        </span>
+                        <span class="deal-title">{{ item.title_zh if ui_lang == 'zh' else item.title_en }}</span>
+                        <span class="deal-prices">
+                            <span class="price-us"><i>{{ t('home_us_retail') }}</i><s>${{ '%.2f'|format(item.overseas_usd) }}</s></span>
+                            <span class="price-cn"><i>{{ t('home_cn_landed') }}</i><b>${{ '%.2f'|format(item.total_usd) }}</b></span>
+                        </span>
+                    </span>
+                </a>
+                {% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    </div>
+    <p class="marquee-note">{{ t('home_mock_note') }}</p>
+</section>
+
+<section class="why-grid">
+    <h2 class="why-title">{{ t('home_why_title') }}</h2>
+    <div class="why-cards">
+        <article class="why-card">
+            <span class="why-icon">🏭</span>
+            <h3>{{ t('home_why_1_t') }}</h3>
+            <p>{{ t('home_why_1_d') }}</p>
+        </article>
+        <article class="why-card">
+            <span class="why-icon">🧾</span>
+            <h3>{{ t('home_why_2_t') }}</h3>
+            <p>{{ t('home_why_2_d') }}</p>
+        </article>
+        <article class="why-card">
+            <span class="why-icon">✈️</span>
+            <h3>{{ t('home_why_3_t') }}</h3>
+            <p>{{ t('home_why_3_d') }}</p>
+        </article>
     </div>
 </section>
 
-<h2 class="section-title">它是怎么工作的 <span class="muted small">三步，一张照片</span></h2>
-<div class="grid grid-3">
-    <div class="step-card">
-        <span class="step-num">01</span>
-        <div class="step-icon">📷</div>
-        <h3>拍下想买的东西</h3>
-        <p>街上、店里、朋友身上看到的商品，掏出手机拍一张就够了，不需要知道品牌和型号。</p>
-        <span class="pill pill-muted">开发中</span>
+<section class="shop-cta">
+    <div>
+        <h2>{{ t('home_cta_title') }}</h2>
+        <p>{{ t('home_cta_sub') }}</p>
     </div>
-    <div class="step-card">
-        <span class="step-num">02</span>
-        <div class="step-icon">🔍</div>
-        <h3>识图找同款</h3>
-        <p>AI 识别图片里的商品，再到中国的主流电商平台搜索同款，按价格从低到高排好给你。</p>
-        <span class="pill pill-muted">开发中</span>
-    </div>
-    <div class="step-card">
-        <span class="step-num">03</span>
-        <div class="step-icon">🔗</div>
-        <h3>直达购买链接</h3>
-        <p>点开就能看到商品页与实时价格，自己决定买不买，我们只负责帮你找到它。</p>
-        <span class="pill pill-muted">开发中</span>
-    </div>
-</div>
-
-<div class="grid grid-2 section-gap">
-    <section class="card">
-        <h2 class="card-title">我们想解决的问题</h2>
-        <ul class="feature-list">
-            <li><b>说不出口的商品名</b>：知道长什么样，却不知道叫什么、怎么搜。</li>
-            <li><b>看不懂的中文页面</b>：中国平台价格更低，但语言和流程让人放弃。</li>
-            <li><b>算不清的到手价</b>：商品价、运费、汇率、税费分开算，谁也不知道最后花多少。</li>
-        </ul>
-    </section>
-    <section class="card">
-        <h2 class="card-title">接下来会做什么</h2>
-        <ol class="roadmap">
-            <li><span class="pill pill-warn">下一步</span> 拍照上传与 AI 识图</li>
-            <li><span class="pill pill-muted">规划中</span> 中国电商同款检索与比价</li>
-            <li><span class="pill pill-muted">规划中</span> 多语言界面与到手价换算</li>
-            <li><span class="pill pill-muted">规划中</span> 账号体系与收藏、历史记录</li>
-        </ol>
-    </section>
-</div>
+    <a class="btn btn-primary shop-cta-btn" href="{{ url_for('scan.index') }}">{{ t('home_cta_btn') }}</a>
+</section>
 
 {% endblock %}
