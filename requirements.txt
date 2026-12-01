@@ -15,6 +15,8 @@ gevent>=22.10.2,<25.0
 
 # ===== 数据存储 =====
 pymysql==1.0.2
+# MySQL 8 默认 caching_sha2_password，pymysql 走完整认证时需要 cryptography
+cryptography>=41.0
 redis==4.3.6
 
 # ===== HTTP 客户端（调用各模型 / 第三方 API）=====

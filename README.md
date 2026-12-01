@@ -78,6 +78,53 @@ curl http://127.0.0.1:8004/api/health
 | `DG_ADMIN_PASSWORD` | `admin123456` | 仅 `init_db.py` 建管理员时读取 |
 | `LOG_LEVEL` | `INFO` | 日志级别 |
 
+## 拍照识货（第一期，已上线）
+
+流程：**拍照/选图 → 千问视觉识图 → 关键词 → 商品列表（当前 mock）→ 美元到手价 → 跳转购买**。
+本期不产生订单、不收款，只做「识别 + 比价 + 跳站外」。
+
+| 位置 | 说明 |
+| --- | --- |
+| `src/scan/__init__.py` | 路由：`GET /scan` 页面、`POST /api/scan` 识图接口（校验、限流、落盘） |
+| `src/services/vision.py` | 千问 VL（DashScope OpenAI 兼容接口）；无 Key 时自动走 `MockVision` |
+| `src/services/catalog.py` | 商品检索（mock 数据），按到手价升序；换真实联盟接口只需改 `search()` |
+| `src/services/fx.py` | USD/CNY 汇率（第一期固定值，`DG_USD_CNY` 可覆盖） |
+| `src/services/i18n.py` | 中英文案，默认英文（面向美国用户），`?lang=zh` 切换 |
+| `src/templates/scan/index.html` | 上传 + 结果页（单页，无前端构建） |
+| `src/static/js/scan.js` | 客户端压缩（长边 1600 / JPEG 0.85）、上传、渲染 |
+
+配置（`config/llmconfig.py`，不入库）：
+
+```python
+LLM_MODELS = {'vision': {
+    'api_key': 'sk-xxx',                                     # 阿里云百炼 API-KEY
+    'base_url': 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    'model': 'qwen-vl-max',                                  # 或 qwen-vl-plus / qwen3-vl-plus
+    'timeout': 60,
+}}
+```
+
+- 也可以不改文件，直接 `set DASHSCOPE_API_KEY=sk-xxx`（Windows）/ `export DASHSCOPE_API_KEY=sk-xxx`（Linux）。
+- **没有 Key 也能跑**：自动使用 mock 识图，页面标注 `Demo`，便于先验证流程。
+- 模型调用失败（断网 / Key 失效 / 超时）会**降级到 mock**并在结果页提示，不会把用户卡住。
+- 演示时固定 mock 场景：`DG_MOCK_SCENARIO=sneakers`（可选 `tote` / `earbuds`）。
+- 上传的图片存 `userdata/uploads/`，每次识图结果存 `userdata/scans/`（都已被 `.gitignore` 忽略）。
+
+接口返回（`POST /api/scan`，multipart 字段名 `photo`）：
+
+```json
+{"ok": true, "mode": "mock|qwen|mock-fallback", "scan_id": "...",
+ "detected": {"category": "...", "keywords_zh": [], "keywords_en": [], "confidence": 0.86},
+ "products": [{"platform": "pdd", "title_en": "...", "price_usd": 2.79, "ship_usd": 1.69, "total_usd": 4.48, "url": "..."}],
+ "meta": {"usd_cny": 7.12, "elapsed": 0.8}}
+```
+
+已知边界（第一期刻意不做）：
+
+- 商品与卖家是 mock 数据，不是淘宝/拼多多实时价格；接真实接口需要联盟资质 + 媒体备案。
+- 到手价不含关税/税费，页面已标注；美国 de minimis 规则变化后需要按品类重算。
+- 不做订单、不做支付、不做代下单（平台不开放第三方下单接口，见 README「后续路线」）。
+
 ## 已经留好的框架能力
 
 - Session 落文件（本地零依赖），线上可一键切 Redis

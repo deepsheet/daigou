@@ -1,0 +1,169 @@
+# -*- coding: utf-8 -*-
+
+"""
+界面文案（第一期先覆盖拍照识货流程）。
+
+站点主用户在美国，所以默认语言是英文（en），中文（zh）保留给国内调试。
+后续要做多语言，把 STRINGS 拆成 locales/*.py 或接 gettext 即可，调用方不用改。
+"""
+
+import re
+
+DEFAULT_LANG = 'en'
+SUPPORTED_LANGS = ('en', 'zh')
+
+STRINGS = {
+    'en': {
+        'nav_scan': 'Scan to shop',
+        'brand_sub': 'Scan & Shop China',
+        'footer_line': 'SnapGlobal \u00b7 Scan it, buy it for less',
+        'nav_home': 'Home',
+        'nav_login': 'Log in',
+        'nav_register': 'Sign up',
+        'nav_logout': 'Log out',
+        'nav_toggle': 'Toggle navigation',
+
+        'page_title': 'Scan a product, find the cheapest match',
+        'hero_title': 'Snap it. Find it for less.',
+        'hero_sub': 'Take a photo of anything you want to buy. We identify it, '
+                    "search China's biggest marketplaces, and show you the lowest prices "
+                    'with an estimated landed cost in USD.',
+        'hero_note': 'Demo data for now \u2014 prices and sellers are samples. '
+                     'Live marketplace search is coming next.',
+
+        'drop_title': 'Drop a photo here, or use your camera',
+        'drop_hint': 'JPG / PNG / WEBP, up to {max_mb} MB. Photos are used once for recognition and not published.',
+        'btn_camera': 'Take a photo',
+        'btn_choose': 'Choose an image',
+        'btn_retry': 'Try another photo',
+        'btn_speak': '',
+
+        'status_uploading': 'Uploading photo\u2026',
+        'status_analyzing': 'Asking Qwen to identify the product\u2026',
+        'status_searching': 'Comparing prices on Taobao and Pinduoduo\u2026',
+        'status_done': 'Done',
+
+        'detected': 'We think this is',
+        'keywords': 'Search keywords',
+        'results_title': 'Cheapest matches',
+        'results_sub': 'Sorted by estimated landed cost (item + shipping).',
+        'results_count': '{count} matches',
+
+        'badge_cheapest': 'Cheapest',
+        'label_item': 'Item',
+        'label_shipping': 'Shipping',
+        'label_total': 'Est. total',
+        'label_rating': 'rating',
+        'label_sold': 'sold',
+        'btn_view': 'View on {platform}',
+        'badge_mock_product': 'Demo data',
+
+        'note_fx': 'Exchange rate {rate} CNY per USD (fixed for demo).',
+        'note_duty': 'Duties and taxes are not included; US import charges may apply at delivery.',
+        'note_mock_vision': 'Recognition ran in demo mode because no Qwen API key is configured.',
+        'note_vision_fallback': 'The recognition service is unavailable right now \u2014 showing demo results instead.',
+
+        'error_title': 'Something went wrong',
+        'error_generic': 'We could not process that photo. Please try another one.',
+        'error_type': 'Please upload a JPG, PNG or WEBP image.',
+        'error_size': 'That image is too large (max {max_mb} MB).',
+        'error_rate': 'Too many scans in a short time. Please wait a few minutes.',
+        'error_network': 'Network error. Check your connection and try again.',
+
+        'lang_switch': '\u4e2d\u6587',
+        'lang_switch_href_note': '',
+    },
+    'zh': {
+        'nav_scan': '拍照识货',
+        'brand_sub': '拍照跨境代购',
+        'footer_line': 'SnapGlobal 拍照跨境代购 · 拍一张照片，找到中国的同款好价',
+        'nav_home': '首页',
+        'nav_login': '登录',
+        'nav_register': '注册',
+        'nav_logout': '退出',
+        'nav_toggle': '展开导航',
+
+        'page_title': '拍一张照片，找到最便宜的同款',
+        'hero_title': '拍下来，买得更便宜',
+        'hero_sub': '对着想买的东西拍一张照片，我们识别它、在淘宝和拼多多上找同款，'
+                    '按「商品价 + 运费」给你排好美元到手价。',
+        'hero_note': '当前为演示数据（商品与价格是样例），真实平台检索下一步接入。',
+
+        'drop_title': '把照片拖进来，或者直接拍照',
+        'drop_hint': '支持 JPG / PNG / WEBP，单张不超过 {max_mb} MB。图片只用于识别，不会公开。',
+        'btn_camera': '拍照',
+        'btn_choose': '选择图片',
+        'btn_retry': '换一张',
+        'btn_speak': '',
+
+        'status_uploading': '正在上传照片…',
+        'status_analyzing': '正在让千问识别商品…',
+        'status_searching': '正在对比淘宝和拼多多的价格…',
+        'status_done': '完成',
+
+        'detected': '识别结果',
+        'keywords': '搜索关键词',
+        'results_title': '最便宜的同款',
+        'results_sub': '按预估到手价（商品价 + 运费）从低到高排序。',
+        'results_count': '共 {count} 个结果',
+
+        'badge_cheapest': '最便宜',
+        'label_item': '商品',
+        'label_shipping': '运费',
+        'label_total': '预估到手',
+        'label_rating': '评分',
+        'label_sold': '已售',
+        'btn_view': '去{platform}看看',
+        'badge_mock_product': '演示数据',
+
+        'note_fx': '汇率按 1 美元 = {rate} 人民币（演示用固定值）。',
+        'note_duty': '不含关税与税费，美国进口可能另有费用。',
+        'note_mock_vision': '当前未配置千问 API Key，识图走的是演示模式。',
+        'note_vision_fallback': '识图服务暂时不可用，先展示演示结果。',
+
+        'error_title': '出了点问题',
+        'error_generic': '这张图暂时处理不了，换一张试试。',
+        'error_type': '请上传 JPG、PNG 或 WEBP 图片。',
+        'error_size': '图片太大了（最多 {max_mb} MB）。',
+        'error_rate': '短时间内扫得太频繁，请过几分钟再试。',
+        'error_network': '网络异常，检查网络后重试。',
+
+        'lang_switch': 'English',
+        'lang_switch_href_note': '',
+    },
+}
+
+# 中文地区 → zh，其余默认英文
+ZH_PREFIXES = ('zh',)
+
+
+def normalize(value):
+    """把 zh-CN / en-US / ZH 之类的值收敛成 en / zh"""
+    code = re.sub(r'[^a-zA-Z-]', '', (value or '')).lower()
+    if not code:
+        return DEFAULT_LANG
+    if code.split('-')[0] in ZH_PREFIXES:
+        return 'zh'
+    return 'en'
+
+
+def detect_lang(*hints):
+    """按传入的候选值（Accept-Language、请求参数、session）依次判断"""
+    for hint in hints:
+        if hint:
+            return normalize(hint)
+    return DEFAULT_LANG
+
+
+def t(lang, key, **kwargs):
+    """取文案：当前语言缺失时回退英文，再回退 key 本身"""
+    lang = normalize(lang or DEFAULT_LANG)
+    value = STRINGS.get(lang, {}).get(key)
+    if value is None:
+        value = STRINGS[DEFAULT_LANG].get(key, key)
+    if kwargs:
+        try:
+            return value.format(**kwargs)
+        except (KeyError, IndexError, ValueError):
+            return value
+    return value

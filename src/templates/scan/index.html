@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('page_title') }}{% endblock %}
+{% block content %}
+
+<section class="scan-hero">
+    <div class="scan-hero-top">
+        <span class="hero-eyebrow">{{ settings.SITE_NAME_EN }} · Scan &amp; Shop</span>
+        <a class="scan-lang" href="{{ url_for('scan.index', lang=other_lang) }}">{{ t('lang_switch') }}</a>
+    </div>
+    <h1>{{ t('hero_title') }}</h1>
+    <p>{{ t('hero_sub') }}</p>
+    <div class="hero-note">
+        <span class="pill pill-warn">🧪 Demo</span>
+        <span>{{ t('hero_note') }}</span>
+    </div>
+</section>
+
+<div id="scanner"
+     data-lang="{{ lang }}"
+     data-max-mb="{{ max_mb }}"
+     data-status-uploading="{{ t('status_uploading') }}"
+     data-status-analyzing="{{ t('status_analyzing') }}"
+     data-status-searching="{{ t('status_searching') }}"
+     data-status-done="{{ t('status_done') }}"
+     data-error-generic="{{ t('error_generic') }}"
+     data-error-type="{{ t('error_type') }}"
+     data-error-size="{{ t('error_size', max_mb=max_mb) }}"
+     data-error-rate="{{ t('error_rate') }}"
+     data-error-network="{{ t('error_network') }}"
+     data-badge-cheapest="{{ t('badge_cheapest') }}"
+     data-label-item="{{ t('label_item') }}"
+     data-label-shipping="{{ t('label_shipping') }}"
+     data-label-total="{{ t('label_total') }}"
+     data-label-rating="{{ t('label_rating') }}"
+     data-label-sold="{{ t('label_sold') }}"
+     data-btn-view="{{ t('btn_view', platform='__PLATFORM__') }}"
+     data-badge-mock-product="{{ t('badge_mock_product') }}"
+     data-note-fallback="{{ t('note_vision_fallback') }}">
+
+    <div class="scan-panel" id="dropzone">
+        <div class="scan-illus">📷</div>
+        <h2 class="scan-panel-title">{{ t('drop_title') }}</h2>
+        <p class="scan-hint">{{ t('drop_hint', max_mb=max_mb) }}</p>
+
+        <div class="scan-actions">
+            <label class="btn btn-primary" for="photo-camera">{{ t('btn_camera') }}</label>
+            <label class="btn btn-outline" for="photo-file">{{ t('btn_choose') }}</label>
+            <input class="visually-hidden" id="photo-camera" type="file" accept="image/*" capture="environment">
+            <input class="visually-hidden" id="photo-file" type="file" accept="image/*">
+        </div>
+    </div>
+
+    <div class="scan-preview" id="preview-wrap" hidden>
+        <img id="preview-img" alt="Selected photo">
+        <button class="btn btn-outline btn-sm" type="button" id="retry-btn">{{ t('btn_retry') }}</button>
+    </div>
+
+    <div class="scan-status" id="status" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="status-text"></span>
+    </div>
+
+    <div class="scan-error" id="error" hidden>
+        <b>{{ t('error_title') }}</b>
+        <span id="error-text"></span>
+    </div>
+
+    <section class="scan-result" id="result" hidden>
+        <div class="card detected-card">
+            <div class="detected-head">
+                <span class="pill pill-ok" id="mode-badge"></span>
+                <span class="muted small" id="elapsed"></span>
+            </div>
+            <h2 class="detected-title" id="detected-title"></h2>
+            <div class="detected-attrs" id="detected-attrs"></div>
+            <div class="detected-kw">
+                <span class="muted small">{{ t('keywords') }}</span>
+                <span id="keyword-chips" class="chips"></span>
+            </div>
+        </div>
+
+        <div class="result-head">
+            <h2 class="section-title">{{ t('results_title') }}</h2>
+            <span class="muted small" id="result-count"></span>
+        </div>
+        <p class="muted small">{{ t('results_sub') }}</p>
+
+        <div class="product-grid" id="product-grid"></div>
+
+        <div class="result-notes">
+            <p class="muted small">{{ t('note_fx', rate=usd_cny) }}</p>
+            <p class="muted small">{{ t('note_duty') }}</p>
+            <p class="muted small" id="mock-note" hidden>{{ t('note_mock_vision') }}</p>
+        </div>
+    </section>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/scan.js') }}"></script>
+{% endblock %}

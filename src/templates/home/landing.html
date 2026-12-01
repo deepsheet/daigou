@@ -10,16 +10,16 @@
         拍下它，我们帮你在中国电商平台里找到同款，给你一条更划算的购买链接。
     </p>
     <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('scan.index') }}">立即拍照识货</a>
         {% if g.user %}
-            <a class="btn btn-primary" href="{{ url_for('home.index') }}">回到首页</a>
+            <a class="btn btn-outline" href="{{ url_for('scan.index') }}">拍照识货</a>
         {% else %}
-            <a class="btn btn-primary" href="{{ url_for('account.register') }}">免费注册</a>
-            <a class="btn btn-outline" href="{{ url_for('account.login') }}">已有账号，登录</a>
+            <a class="btn btn-outline" href="{{ url_for('account.register') }}">免费注册</a>
         {% endif %}
     </div>
     <div class="hero-note">
-        <span class="pill pill-warn">🚧 识图功能开发中</span>
-        <span>当前站点只有介绍页，拍照识货会陆续上线。</span>
+        <span class="pill pill-ok">🧪 识图已上线</span>
+        <span>拍照 → 千问识图 → 比价列表（当前商品为演示数据）。</span>
     </div>
 </section>
 

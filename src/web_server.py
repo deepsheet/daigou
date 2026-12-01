@@ -16,11 +16,12 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 import redis
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request, session
 
 from src.common import auth, db
 from src.common.utils import fmt_date, fmt_time
 from src.logger import logger
+from src.services import i18n
 from config import settings
 
 # ============================================================
@@ -84,6 +85,17 @@ app.jinja_env.globals['settings'] = settings
 app.jinja_env.filters['fmt_time'] = fmt_time
 app.jinja_env.filters['fmt_date'] = fmt_date
 
+
+@app.context_processor
+def inject_ui_lang():
+    """模板里统一用 t('key') 取文案，语言按 ?lang= → session → 默认（英文）"""
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'))
+    return {
+        'ui_lang': lang,
+        't': lambda key, **kwargs: i18n.t(lang, key, **kwargs),
+        'other_lang': 'zh' if lang == 'en' else 'en',
+    }
+
 # ============================================================
 # 请求钩子
 # ============================================================
@@ -102,9 +114,11 @@ def _close_db(exc):
 # ============================================================
 from src.home import home_bp  # noqa: E402
 from src.account import account_bp  # noqa: E402
+from src.scan import scan_bp  # noqa: E402
 
 app.register_blueprint(home_bp)
 app.register_blueprint(account_bp, url_prefix='/account')
+app.register_blueprint(scan_bp)
 logger.info('业务模块注册完成')
 
 # ============================================================

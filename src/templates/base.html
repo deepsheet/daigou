@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="{{ 'zh-CN' if ui_lang == 'zh' else 'en' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{{ settings.SITE_NAME }} —— {{ settings.SITE_SLOGAN }}">
+    <meta name="description" content="{{ settings.SITE_NAME }} — {{ settings.SITE_SLOGAN }}">
     <title>{% block title %}{{ settings.SITE_NAME }}{% endblock %}</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%93%B7%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
@@ -13,21 +14,22 @@
         <a class="brand" href="{{ url_for('home.index') }}">
             <span class="brand-mark">📷</span>
             <span class="brand-name">{{ settings.SITE_NAME_EN }}</span>
-            <span class="brand-sub">拍照跨境代购</span>
+            <span class="brand-sub">{{ t('brand_sub') }}</span>
         </a>
 
-        <button class="nav-toggle" id="nav-toggle" type="button" aria-label="展开导航">☰</button>
+        <button class="nav-toggle" id="nav-toggle" type="button" aria-label="{{ t('nav_toggle') }}">☰</button>
 
         <nav class="nav" id="nav">
-            <a class="nav-link" href="{{ url_for('home.index') }}">首页</a>
+            <a class="nav-link" href="{{ url_for('home.index') }}">{{ t('nav_home') }}</a>
+            <a class="nav-link" href="{{ url_for('scan.index') }}">{{ t('nav_scan') }}</a>
             {% if g.user %}
                 <span class="nav-user">{{ g.user.avatar }} {{ g.user.nickname }}</span>
                 <form class="nav-form" method="post" action="{{ url_for('account.logout') }}">
-                    <button class="nav-link nav-button" type="submit">退出</button>
+                    <button class="nav-link nav-button" type="submit">{{ t('nav_logout') }}</button>
                 </form>
             {% else %}
-                <a class="nav-link" href="{{ url_for('account.login') }}">登录</a>
-                <a class="btn btn-primary btn-sm" href="{{ url_for('account.register') }}">注册</a>
+                <a class="nav-link" href="{{ url_for('account.login') }}">{{ t('nav_login') }}</a>
+                <a class="btn btn-primary btn-sm" href="{{ url_for('account.register') }}">{{ t('nav_register') }}</a>
             {% endif %}
         </nav>
     </div>
@@ -49,7 +51,7 @@
 
 <footer class="footer">
     <div class="container footer-inner">
-        <span>{{ settings.SITE_NAME }} · {{ settings.SITE_SLOGAN }}</span>
+        <span>{{ t('footer_line') }}</span>
         <span class="muted">v{{ settings.VERSION }}</span>
     </div>
 </footer>

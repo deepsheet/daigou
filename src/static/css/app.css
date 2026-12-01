@@ -19,6 +19,8 @@
 
 * { box-sizing: border-box; }
 
+[hidden] { display: none !important; }
+
 html, body {
     margin: 0;
     padding: 0;
@@ -207,12 +209,123 @@ a:hover { text-decoration: underline; }
 .footer { border-top: 1px solid var(--line); background: #fff; padding: 20px 0; margin-top: 40px; }
 .footer-inner { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; flex-wrap: wrap; gap: 8px; }
 
+/* ---------- 拍照识货 ---------- */
+.scan-hero {
+    background: linear-gradient(135deg, #191b21 0%, #2c2118 60%, #3a2a1a 100%);
+    border-radius: 20px; color: #fff; padding: 34px 34px 28px; margin-bottom: 22px;
+    box-shadow: 0 18px 44px rgba(25, 27, 33, .22);
+}
+.scan-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.scan-hero h1 { font-size: 30px; line-height: 1.3; margin: 6px 0 10px; }
+.scan-hero p { margin: 0; color: rgba(255, 255, 255, .8); max-width: 640px; font-size: 15.5px; }
+.scan-hero .hero-note { border-top-color: rgba(255, 255, 255, .12); }
+.scan-lang {
+    color: rgba(255, 255, 255, .78); font-size: 13px; border: 1px solid rgba(255, 255, 255, .28);
+    border-radius: 999px; padding: 4px 12px; white-space: nowrap;
+}
+.scan-lang:hover { color: #fff; text-decoration: none; background: rgba(255, 255, 255, .1); }
+
+.visually-hidden {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.scan-panel {
+    background: var(--card); border: 2px dashed var(--line); border-radius: var(--radius);
+    padding: 38px 24px; text-align: center; box-shadow: var(--shadow);
+    transition: border-color .15s, background .15s;
+}
+.scan-panel.is-dragging { border-color: var(--primary); background: var(--primary-soft); }
+.scan-illus { font-size: 40px; }
+.scan-panel-title { font-size: 18px; margin: 10px 0 6px; }
+.scan-hint { color: var(--muted); font-size: 13px; margin: 0 auto 18px; max-width: 520px; }
+.scan-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.scan-actions .btn { cursor: pointer; }
+
+.scan-preview { margin-top: 18px; text-align: center; }
+.scan-preview img {
+    max-width: min(420px, 100%); max-height: 320px; border-radius: 12px;
+    border: 1px solid var(--line); box-shadow: var(--shadow); display: block; margin: 0 auto 10px;
+}
+
+.scan-status {
+    display: flex; align-items: center; gap: 10px; justify-content: center;
+    margin-top: 18px; color: var(--muted); font-size: 14px;
+}
+.spinner {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid var(--line); border-top-color: var(--primary);
+    animation: spin .8s linear infinite; display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.scan-error {
+    margin-top: 18px; padding: 12px 16px; border-radius: 10px; font-size: 14px;
+    background: #fff5f5; border: 1px solid #ffd6d6; color: #c92a2a;
+}
+.scan-error b { margin-right: 8px; }
+
+.scan-result { margin-top: 26px; }
+.detected-card { margin-bottom: 22px; }
+.detected-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.detected-title { font-size: 20px; margin: 0 0 10px; }
+.detected-attrs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.detected-kw { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+    background: var(--primary-soft); color: var(--primary-dark);
+    border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 600;
+}
+
+.result-head { display: flex; align-items: baseline; gap: 10px; }
+.result-head .section-title { margin-bottom: 4px; }
+
+.product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 14px; }
+.product-card {
+    position: relative; display: flex; gap: 14px; background: var(--card);
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
+    box-shadow: var(--shadow);
+}
+.product-card.is-cheapest { border-color: #ffd0b0; box-shadow: 0 1px 2px rgba(232, 89, 12, .08), 0 10px 26px rgba(232, 89, 12, .12); }
+.ribbon {
+    position: absolute; top: -9px; left: 14px; background: var(--primary); color: #fff;
+    font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px;
+}
+.product-thumb {
+    width: 64px; height: 64px; flex: 0 0 64px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 30px;
+}
+.platform-taobao { background: #fff1e6; }
+.platform-pdd { background: #ffe9ea; }
+.product-body { min-width: 0; flex: 1; }
+.product-platform { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.tag {
+    font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 1px 7px;
+}
+.tag.platform-taobao { background: #fff1e6; color: #c2410c; }
+.tag.platform-pdd { background: #ffe9ea; color: #c92a2a; }
+.product-title { font-size: 14.5px; margin: 2px 0 8px; line-height: 1.45; }
+.price-list { margin: 0 0 10px; font-size: 13px; display: grid; gap: 2px; }
+.price-list > div { display: flex; justify-content: space-between; gap: 10px; }
+.price-list dt { color: var(--muted); margin: 0; }
+.price-list dd { margin: 0; font-variant-numeric: tabular-nums; }
+.price-list .price-total { border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 2px; }
+.price-list .price-total dt { color: var(--ink); font-weight: 600; }
+.price-list .price-total dd { font-weight: 700; color: var(--primary-dark); }
+.product-cta { width: 100%; }
+
+.result-notes { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.result-notes p { margin: 2px 0; }
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 860px) {
     .grid-2, .grid-3 { grid-template-columns: 1fr; }
     .hero { padding: 38px 26px 32px; }
     .hero h1 { font-size: 27px; }
     .brand-sub { display: none; }
+    .product-grid { grid-template-columns: 1fr; }
+    .scan-hero { padding: 26px 22px 22px; }
+    .scan-hero h1 { font-size: 24px; }
 }
 
 @media (max-width: 640px) {
