@@ -92,7 +92,7 @@ def inject_ui_lang():
     requested = request.args.get('lang')
     if requested:
         session['lang'] = i18n.normalize(requested)
-    lang = i18n.detect_lang(session.get('lang'))
+    lang = i18n.detect_lang(session.get('lang'), request.cookies.get('lang'))
 
     def lang_url(code):
         """当前页面切到另一种语言，保留其它查询参数"""
@@ -149,6 +149,17 @@ def health():
         db_ok = False
         logger.debug('health db check failed: %s', exc)
     return jsonify(status='ok', service=settings.SITE_NAME_EN, db=db_ok)
+
+
+@app.after_request
+def persist_lang(response):
+    """HTML 不缓存（避免切语言后看到旧页面），并把语言写进 cookie 兜底"""
+    if response.mimetype == 'text/html':
+        response.headers['Cache-Control'] = 'no-store, max-age=0'
+    lang = session.get('lang')
+    if lang and request.cookies.get('lang') != lang:
+        response.set_cookie('lang', lang, max_age=60 * 60 * 24 * 180, samesite='Lax')
+    return response
 
 
 @app.after_request

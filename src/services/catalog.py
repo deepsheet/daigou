@@ -18,11 +18,59 @@ from urllib.parse import quote
 
 from src.services import fx
 
+# 商品图：来自 Wikimedia Commons 的自由授权实拍（见 src/static/img/products/CREDITS.md）
+IMAGE_DIR = '/static/img/products'
+IMAGE_POOL = ['sneakers-%d.jpg' % i for i in range(1, 9)] + \
+             ['tote-%d.jpg' % i for i in range(1, 9)] + \
+             ['earbuds-%d.jpg' % i for i in range(1, 9)]
+
+
+def _image_for(scenario, index, seed=''):
+    """按场景给图；没有场景（关键词搜索）时按 hash 从图片池里取，保证稳定"""
+    if scenario in ('sneakers', 'tote', 'earbuds'):
+        return '%s/%s-%d.jpg' % (IMAGE_DIR, scenario, index % 8 + 1)
+    digest = hashlib.sha1(('img-%s-%s' % (seed, index)).encode('utf-8')).digest()
+    return '%s/%s' % (IMAGE_DIR, IMAGE_POOL[digest[0] % len(IMAGE_POOL)])
+
+
 PLATFORMS = {
     'taobao': {'name': 'Taobao', 'name_zh': '淘宝', 'search': 'https://s.taobao.com/search?q='},
     'pdd': {'name': 'Pinduoduo', 'name_zh': '拼多多',
             'search': 'https://mobile.yangkeduo.com/search_result.html?search_key='},
 }
+
+
+# 每个演示商品配一张语义对得上的实拍图（标题 → 文件名）
+TITLE_IMAGES = {
+    # 运动鞋
+    '基础款小白鞋 男女同款': 'sneakers-6.jpg',
+    '韩版百搭帆布鞋 低帮': 'sneakers-4.jpg',
+    '厚底小白鞋 学生款': 'sneakers-5.jpg',
+    '真皮板鞋 头层牛皮': 'sneakers-3.jpg',
+    '透气帆布鞋 夏天款': 'sneakers-2.jpg',
+    '复古德训鞋 小众设计': 'sneakers-1.jpg',
+    '软底运动鞋 跑步': 'sneakers-8.jpg',
+    '厚底增高板鞋': 'sneakers-7.jpg',
+    # 包袋
+    '帆布托特包 大容量': 'tote-2.jpg',
+    '水洗帆布包 通勤': 'tote-6.jpg',
+    '简约购物袋 单肩': 'tote-3.jpg',
+    '加厚帆布托特 拉链': 'tote-1.jpg',
+    '字母印花帆布包': 'tote-7.jpg',
+    '小众设计托特包 皮革拼接': 'tote-4.jpg',
+    '环保帆布袋 定制': 'tote-5.jpg',
+    '日系帆布手提包': 'tote-8.jpg',
+    # 音频
+    '无线蓝牙耳机 半入耳': 'earbuds-1.jpg',
+    'TWS蓝牙耳机 降噪': 'earbuds-4.jpg',
+    '运动蓝牙耳机 挂耳': 'earbuds-5.jpg',
+    '入耳式蓝牙耳机 重低音': 'earbuds-6.jpg',
+    '单耳蓝牙耳机 商务': 'earbuds-7.jpg',
+    '主动降噪耳机 长续航': 'earbuds-3.jpg',
+    '骨传导耳机 不入耳': 'earbuds-8.jpg',
+    '游戏低延迟蓝牙耳机': 'earbuds-2.jpg',
+}
+
 
 # ============================================================
 # 演示数据：三个典型场景
@@ -104,7 +152,11 @@ def _product_id(platform, index, seed):
 
 
 def _row(platform, title_zh, title_en, emoji, price_cny, ship_cny,
-         seller_zh, seller_en, rating, sold, seed, index):
+         seller_zh, seller_en, rating, sold, seed, index, image=''):
+    if not image:
+        image = TITLE_IMAGES.get(title_zh)
+        if image:
+            image = '%s/%s' % (IMAGE_DIR, image)
     price_usd = fx.to_usd(price_cny)
     ship_usd = fx.to_usd(ship_cny)
     return {
@@ -115,6 +167,7 @@ def _row(platform, title_zh, title_en, emoji, price_cny, ship_cny,
         'title_zh': title_zh,
         'title_en': title_en,
         'emoji': emoji,
+        'image': image,
         'price_cny': round(price_cny, 2),
         'ship_cny': round(ship_cny, 2),
         'price_usd': price_usd,
@@ -152,6 +205,7 @@ def _generic_products(detected, limit):
             800 + (index * 3700) % 52000,
             seed,
             index,
+            image=_image_for('', index, seed),
         ))
     return rows
 

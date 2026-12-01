@@ -49,7 +49,11 @@
             {% for repeat in range(2) %}
                 {% for item in row.products %}
                 <a class="deal-card" href="{{ url_for('scan.search', q=item.title_en) }}">
-                    <span class="deal-thumb deal-thumb-{{ item.platform }}">{{ item.emoji }}</span>
+                    <span class="deal-thumb deal-thumb-{{ item.platform }}">
+                        <span class="thumb-fallback">{{ item.emoji }}</span>
+                        <img class="thumb-photo" src="{{ item.image }}" alt="" decoding="async"
+                             onerror="this.remove()">
+                    </span>
                     <span class="deal-body">
                         <span class="deal-top">
                             <span class="deal-platform {{ 'pdd' if item.platform == 'pdd' else 'tb' }}">{{ item.platform_name }}</span>

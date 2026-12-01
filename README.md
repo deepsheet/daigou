@@ -138,6 +138,7 @@ LLM_MODELS = {'vision': {
 - **海内外价对比**：每张卡片同时给出「美国零售价」（模拟值 = 中国到手价 × 1.8~3.2，`.99` 结尾）与「中国到手价」，并按差额算出「省 X%」
 - **搜索**：`GET /search?q=` 直接出一屏结果（第一期复用 mock 检索，不调模型），首页搜索框与分类胶囊都指向它
 - **亮 / 暗主题**：顶栏右侧按钮切换，写 `html[data-theme="light"]` 并存 `localStorage`，默认暗色；全站页面（首页 / 识图 / 登录 / 错误页）同步生效
+- **商品实拍图**：24 张自由授权实拍图（Wikimedia Commons）在 `src/static/img/products/`，按商品标题一一对应；缺图时自动回退 emoji，来源见 `src/static/img/products/CREDITS.md`
 
 ## 多语言（五种）
 
@@ -155,6 +156,7 @@ LLM_MODELS = {'vision': {
 | 切换方式 | `?lang=es` → 写 `session['lang']`，保持当前页面的其它查询参数（如 `q=`） |
 | `html lang` | 跟随当前语言输出（中文为 `zh-CN`，其余为 `es` / `fr` / `de`） |
 | 缺失文案 | 回退英文（`t()` 内置），新增语种只需往 `locales.py` 补 dict |
+| 持久化 | `session['lang']` + `lang` cookie 双保险；HTML 响应带 `Cache-Control: no-store`，避免切换后看到缓存的旧语言页面 |
 
 已知边界：**商品标题 / 店铺名目前只有中英文**（mock 数据），其它语种回退显示英文；真实联盟接口返回的原始标题本来就是中文，届时需要按语种做一层标题翻译。
 

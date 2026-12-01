@@ -137,7 +137,7 @@ def _render_scan(lang, initial=None, query=''):
 # ============================================================
 @scan_bp.route('/scan')
 def index():
-    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'))
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
     session['lang'] = lang
     return _render_scan(lang)
 
@@ -146,7 +146,7 @@ def index():
 def search():
     """首页搜索框：关键词直接出一屏结果（第一期复用 mock 检索，不调模型）"""
     query = (request.args.get('q') or '').strip()[:60]
-    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'))
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
     session['lang'] = lang
     if not query:
         return redirect(url_for('scan.index'))

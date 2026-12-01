@@ -210,7 +210,10 @@
             return '' +
                 '<article class="product-card' + (p.cheapest ? ' is-cheapest' : '') + '">' +
                     (p.cheapest ? '<span class="ribbon">' + esc(cfg.labels.cheapest) + '</span>' : '') +
-                    '<div class="product-thumb ' + platformClass + '">' + esc(p.emoji) + '</div>' +
+                    '<div class="product-thumb ' + platformClass + '">' +
+                        '<span class="thumb-fallback">' + esc(p.emoji) + '</span>' +
+                        '<img class="thumb-photo" src="' + esc(p.image || '') + '" alt="" loading="lazy" onerror="this.remove()">' +
+                    '</div>' +
                     '<div class="product-body">' +
                         '<div class="product-platform">' +
                             '<span class="tag ' + platformClass + '">' + esc(platformName) + '</span>' +
