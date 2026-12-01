@@ -260,11 +260,23 @@ def checkout(product_id):
     error = ''
     email = ((request.form.get('email') if request.method == 'POST' else (user or {}).get('email')) or '').strip()
 
+    # 码数：详情页带过来的 size 参与定价，不在码数表里就按第一个码算
+    size_label = (request.values.get('size') or '').strip()[:16]
+    selected_size, size_variants = product_detail.pick_variant(product, size_label)
+    if selected_size:
+        size_label = selected_size['label']
+    price_usd = selected_size['price_usd'] if selected_size else (product.get('price_usd') or 0)
+    ship_usd = product.get('ship_usd') or 0
+    total_usd = selected_size['total_usd'] if selected_size else (product.get('total_usd') or 0)
+
     if request.method == 'POST':
         if not orders.valid_email(email):
             error = i18n.t(lang, 'checkout_bad_email')
         else:
-            order_no = orders.create_order(product, email, user_id=(user or {}).get('id'))
+            order_no = orders.create_order(
+                product, email, user_id=(user or {}).get('id'), size_label=size_label,
+                price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd,
+            )
             return redirect(url_for('scan.order', order_no=order_no))
 
     return _render(
@@ -272,6 +284,8 @@ def checkout(product_id):
         product=product, email=email, error=error,
         title=(product.get('title_zh') if lang == 'zh' else product.get('title_en')) or product.get('title_en') or '',
         platform=(product.get('platform_name_zh') if lang == 'zh' else product.get('platform_name')) or '',
+        sizes=size_variants, selected_size=selected_size, size_label=size_label,
+        price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd,
     )
 
 
@@ -303,6 +317,13 @@ def product_detail_page(product_id):
     history = product_detail.price_history(product)
     stats = product_detail.price_stats(history)
     chart = product_detail.chart_geometry(history)
+
+    # 衣物类：码数 + 每个码数的价格
+    selected_size, size_variants = product_detail.pick_variant(product, request.args.get('size'))
+    price_usd = selected_size['price_usd'] if selected_size else (product.get('price_usd') or 0)
+    ship_usd = product.get('ship_usd') or 0
+    total_usd = selected_size['total_usd'] if selected_size else (product.get('total_usd') or 0)
+    size_kind = product_detail.category_kind(product)
     feature_list = [
         {'icon': f['icon'], 'text': i18n.t(lang, f['key'], **f['params'])}
         for f in product_detail.features(product)
@@ -312,6 +333,8 @@ def product_detail_page(product_id):
         lang, 'scan/detail.html',
         product=product, title=title, platform=platform,
         history=history, stats=stats, chart=chart, features=feature_list,
+        size_kind=size_kind, sizes=size_variants, selected_size=selected_size,
+        price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd,
         desc_p1=i18n.t(lang, 'detail_desc_p1', title=title, platform=platform),
         desc_p2=i18n.t(lang, 'detail_desc_p2'),
         saved=i18n.t(lang, 'detail_saved', amount='$%.2f' % max(0, stats['high'] - stats['current'])),

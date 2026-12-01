@@ -14,14 +14,39 @@
             <div class="detail-meta muted small">
                 {{ product.seller_en or product.seller_zh }} · {{ product.rating }}★ · {{ '{:,}'.format(product.sold or 0) }} {{ t('label_sold') }}
             </div>
+
             <div class="detail-price">
-                <span class="detail-price-total">${{ '%.2f'|format(product.total_usd or 0) }}</span>
+                <span class="detail-price-total" id="detail-total">${{ '%.2f'|format(total_usd) }}</span>
                 <span class="muted small">
-                    ${{ '%.2f'|format(product.price_usd or 0) }} + ${{ '%.2f'|format(product.ship_usd or 0) }} {{ t('checkout_shipping')|lower }}
+                    <span id="detail-item">${{ '%.2f'|format(price_usd) }}</span>
+                    + ${{ '%.2f'|format(ship_usd) }} {{ t('checkout_shipping')|lower }}
                 </span>
             </div>
+
+            {% if sizes %}
+            <div class="size-block">
+                <div class="size-head">
+                    <span class="size-title">{{ t('detail_size') }}</span>
+                    <span class="muted small">{{ t('detail_size_note') }}</span>
+                </div>
+                <div class="size-list" role="radiogroup" aria-label="{{ t('detail_size') }}">
+                    {% for v in sizes %}
+                    <a class="size-chip{{ ' is-active' if selected_size and v.label == selected_size.label }}"
+                       href="?size={{ v.label|urlencode }}"
+                       data-size="{{ v.label }}"
+                       data-price="{{ '%.2f'|format(v.price_usd) }}"
+                       data-total="{{ '%.2f'|format(v.total_usd) }}"
+                       role="radio"
+                       aria-checked="{{ 'true' if selected_size and v.label == selected_size.label else 'false' }}">{{ v.label }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
             <div class="detail-actions">
-                <a class="btn btn-primary" href="{{ url_for('scan.checkout', product_id=product.id) }}">{{ t('pay_now') }}</a>
+                <a class="btn btn-primary" id="detail-pay"
+                   data-base="{{ url_for('scan.checkout', product_id=product.id) }}"
+                   href="{{ url_for('scan.checkout', product_id=product.id) }}{% if selected_size %}?size={{ selected_size.label|urlencode }}{% endif %}">{{ t('pay_now') }}</a>
             </div>
         </div>
     </section>
@@ -84,4 +109,36 @@
         <p class="muted small saved-line">{{ saved }}</p>
     </section>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    'use strict';
+    var block = document.querySelector('.size-block');
+    if (!block) return;
+
+    var totalEl = document.getElementById('detail-total');
+    var itemEl = document.getElementById('detail-item');
+    var payEl = document.getElementById('detail-pay');
+    var base = payEl ? payEl.getAttribute('data-base') : '';
+
+    block.addEventListener('click', function (event) {
+        var chip = event.target.closest('.size-chip');
+        if (!chip) return;
+        event.preventDefault();
+
+        var chips = block.querySelectorAll('.size-chip');
+        for (var i = 0; i < chips.length; i++) {
+            chips[i].classList.remove('is-active');
+            chips[i].setAttribute('aria-checked', 'false');
+        }
+        chip.classList.add('is-active');
+        chip.setAttribute('aria-checked', 'true');
+
+        if (totalEl) totalEl.textContent = '$' + chip.dataset.total;
+        if (itemEl) itemEl.textContent = '$' + chip.dataset.price;
+        if (payEl && base) payEl.href = base + '?size=' + encodeURIComponent(chip.dataset.size);
+    });
+})();
+</script>
 {% endblock %}

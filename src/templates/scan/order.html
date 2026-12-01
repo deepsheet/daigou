@@ -9,7 +9,7 @@
 
         <dl class="checkout-lines">
             <div><dt>{{ t('order_no') }}</dt><dd class="mono">{{ order.order_no }}</dd></div>
-            <div><dt>{{ t('checkout_item') }}</dt><dd>{{ order.title }}</dd></div>
+            <div><dt>{{ t('checkout_item') }}</dt><dd>{{ order.title }}{% if order.size_label %} · {{ t('detail_size') }} {{ order.size_label }}{% endif %}</dd></div>
             <div><dt>{{ t('order_status') }}</dt><dd><span class="pill pill-ok">{{ t('order_paid') }}</span></dd></div>
             <div class="checkout-total"><dt>{{ t('order_amount') }}</dt><dd>${{ '%.2f'|format(order.total_usd or 0) }}</dd></div>
         </dl>

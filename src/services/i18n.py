@@ -548,3 +548,14 @@ HOME_HINT = {
 }
 for _code, _extra in HOME_HINT.items():
     STRINGS.setdefault(_code, {}).update(_extra)
+
+
+SIZE_STRINGS = {
+    'en': {'detail_size': 'Size', 'detail_size_note': 'Price varies by size'},
+    'zh': {'detail_size': '尺码', 'detail_size_note': '不同码数价格不同'},
+    'es': {'detail_size': 'Talla', 'detail_size_note': 'El precio varía según la talla'},
+    'fr': {'detail_size': 'Taille', 'detail_size_note': 'Le prix varie selon la taille'},
+    'de': {'detail_size': 'Größe', 'detail_size_note': 'Preis je nach Größe unterschiedlich'},
+}
+for _code, _extra in SIZE_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)

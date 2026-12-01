@@ -149,3 +149,78 @@ def features(product):
         {'key': 'detail_feat_sold', 'icon': '📦', 'params': {'sold': '{:,}'.format(int(product.get('sold') or 1000))}},
         {'key': 'detail_feat_guarantee', 'icon': '✅', 'params': {}},
     ]
+
+
+# ============================================================
+# 尺码 / 码数与价格
+# ============================================================
+SHOE_WORDS = ('sneaker', 'shoe', 'trainer', 'boot', 'sandal', 'slipper', 'canvas shoes',
+              '鞋', '靴', '拖鞋', '板鞋', '帆布鞋', '运动鞋')
+CLOTH_WORDS = ('shirt', 't-shirt', 'tee', 'dress', 'jacket', 'coat', 'hoodie', 'pants',
+               'jeans', 'skirt', 'sweater', 'clothing', 'apparel',
+               '衣', '裤', '裙', '外套', 't恤', 'T恤', '衬衫', '卫衣', '夹克', '羽绒')
+
+SHOE_SIZES = ['US 6', 'US 6.5', 'US 7', 'US 7.5', 'US 8', 'US 8.5',
+              'US 9', 'US 9.5', 'US 10', 'US 10.5', 'US 11', 'US 12']
+CLOTH_SIZES = ['S', 'M', 'L', 'XL', 'XXL']
+
+# 不同码数的价格系数（冷门码略贵，符合实际代购行情）
+SHOE_FACTORS = [1.00, 1.00, 1.00, 1.01, 1.01, 1.02, 1.02, 1.03, 1.04, 1.05, 1.07, 1.10]
+CLOTH_FACTORS = [0.96, 1.00, 1.04, 1.08, 1.12]
+
+
+def category_kind(product):
+    """判断是不是「衣物类」以及是哪一类：shoe / clothing / ''（不需要码数）"""
+    text = ('%s %s' % (product.get('title_en') or '', product.get('title_zh') or '')).lower()
+    if any(word.lower() in text for word in SHOE_WORDS):
+        return 'shoe'
+    if any(word.lower() in text for word in CLOTH_WORDS):
+        return 'clothing'
+    return ''
+
+
+def size_variants(product):
+    """
+    码数列表 + 每个码数的价格。
+
+    @returns {list} [{label, price_usd, total_usd, factor}]
+    """
+    kind = category_kind(product)
+    if not kind:
+        return []
+
+    # 用「商品价」做基准，运费单独加，别把运费也乘进系数里
+    base_item = float(product.get('price_usd') or 0)
+    ship = float(product.get('ship_usd') or 0)
+    base = base_item
+    if kind == 'shoe':
+        labels, factors = SHOE_SIZES, SHOE_FACTORS
+    else:
+        labels, factors = CLOTH_SIZES, CLOTH_FACTORS
+
+    variants = []
+    for label, factor in zip(labels, factors):
+        item_price = round(base * factor, 2)
+        variants.append({
+            'label': label,
+            'price_usd': item_price,
+            'total_usd': round(item_price + ship, 2),
+            'factor': factor,
+        })
+    return variants
+
+
+def pick_variant(product, size_label=None):
+    """
+    选中某个码数；没传或传错时返回第一个。
+
+    @returns {tuple} (variant, all_variants)
+    """
+    variants = size_variants(product)
+    if not variants:
+        return None, []
+    if size_label:
+        for variant in variants:
+            if variant['label'].lower() == str(size_label).strip().lower():
+                return variant, variants
+    return variants[0], variants

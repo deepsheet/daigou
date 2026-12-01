@@ -674,6 +674,22 @@ html[data-theme="light"] .shop-cta {
 .product-title a { color: inherit; }
 .product-title a:hover { color: var(--primary); }
 
+
+/* ---------- 尺码选择 ---------- */
+.size-block { margin: 10px 0 2px; }
+.size-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.size-title { font-size: 13.5px; font-weight: 700; }
+.size-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.size-chip {
+    min-width: 52px; padding: 7px 12px; text-align: center;
+    border: 1px solid var(--line); border-radius: 9px; background: rgba(255, 255, 255, .03);
+    font-size: 13px; color: var(--ink); cursor: pointer;
+}
+.size-chip:hover { border-color: rgba(249, 115, 22, .55); text-decoration: none; }
+.size-chip.is-active {
+    background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700;
+}
+
 /* ---------- 站内结账 / 订单 ---------- */
 .checkout-wrap { max-width: 560px; margin: 22px auto; }
 .checkout-product { display: flex; gap: 14px; align-items: center; padding: 14px; margin: 16px 0 8px;
@@ -745,3 +761,6 @@ html[data-theme="light"] .detail-media { background: linear-gradient(140deg, #f1
 html[data-theme="light"] .detail-price-total { color: #c2410c; }
 html[data-theme="light"] .deal-title { color: var(--ink); }
 html[data-theme="light"] .deal-title:hover { color: var(--primary); }
+
+html[data-theme="light"] .size-chip { background: #fff; }
+html[data-theme="light"] .size-chip.is-active { background: var(--primary); color: #fff; }

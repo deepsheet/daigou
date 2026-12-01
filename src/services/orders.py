@@ -103,18 +103,21 @@ def new_order_no():
     return 'SG' + datetime.now().strftime('%y%m%d') + secrets.token_hex(3).upper()
 
 
-def create_order(product, email, user_id=None, note=''):
-    """写一条订单（演示支付：直接 paid）"""
+def create_order(product, email, user_id=None, note='', size_label='',
+                 price_usd=None, ship_usd=None, total_usd=None):
+    """写一条订单（演示支付：直接 paid）；选中码数时用该码数的价格"""
     order_no = new_order_no()
     db.insert(
         'INSERT INTO dg_orders (order_no, user_id, email, product_id, title, platform, image, '
-        'price_usd, ship_usd, total_usd, status, note, created_at, paid_at) '
-        'VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())',
+        'price_usd, ship_usd, total_usd, size_label, status, note, created_at, paid_at) '
+        'VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())',
         (
             order_no, user_id, email, product['id'], product.get('title_en') or product.get('title_zh') or '',
             product.get('platform') or '', product.get('image') or '',
-            product.get('price_usd') or 0, product.get('ship_usd') or 0, product.get('total_usd') or 0,
-            'paid', note,
+            price_usd if price_usd is not None else (product.get('price_usd') or 0),
+            ship_usd if ship_usd is not None else (product.get('ship_usd') or 0),
+            total_usd if total_usd is not None else (product.get('total_usd') or 0),
+            (size_label or '')[:16], 'paid', note,
         ),
     )
     logger.info('订单创建 order_no=%s product=%s total=%s', order_no, product['id'], product.get('total_usd'))

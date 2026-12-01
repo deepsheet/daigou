@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS dg_orders (
   price_usd DECIMAL(10,2) NOT NULL DEFAULT 0,
   ship_usd DECIMAL(10,2) NOT NULL DEFAULT 0,
   total_usd DECIMAL(10,2) NOT NULL DEFAULT 0,
+  size_label VARCHAR(16) NOT NULL DEFAULT '',
   status VARCHAR(16) NOT NULL DEFAULT 'pending',
   note VARCHAR(255) NOT NULL DEFAULT '',
   created_at DATETIME,
@@ -86,10 +87,15 @@ CREATE TABLE IF NOT EXISTS dg_products (
 
 # 老库升级：缺哪列补哪列（幂等，可重复执行）
 COLUMN_MIGRATIONS = [
-    ('avatar_url', "ALTER TABLE dg_users ADD COLUMN avatar_url VARCHAR(255) NOT NULL DEFAULT '' AFTER avatar"),
-    ('email', "ALTER TABLE dg_users ADD COLUMN email VARCHAR(120) NULL AFTER avatar_url"),
-    ('provider', "ALTER TABLE dg_users ADD COLUMN provider VARCHAR(16) NOT NULL DEFAULT 'local' AFTER email"),
-    ('provider_uid', "ALTER TABLE dg_users ADD COLUMN provider_uid VARCHAR(64) NULL AFTER provider"),
+    ('dg_users', 'avatar_url', "ALTER TABLE dg_users ADD COLUMN avatar_url VARCHAR(255) NOT NULL DEFAULT '' AFTER avatar"),
+    ('dg_users', 'email', "ALTER TABLE dg_users ADD COLUMN email VARCHAR(120) NULL AFTER avatar_url"),
+    ('dg_users', 'provider', "ALTER TABLE dg_users ADD COLUMN provider VARCHAR(16) NOT NULL DEFAULT 'local' AFTER email"),
+    ('dg_users', 'provider_uid', "ALTER TABLE dg_users ADD COLUMN provider_uid VARCHAR(64) NULL AFTER provider"),
+]
+
+ORDER_MIGRATIONS = [
+    ('dg_orders', 'size_label',
+     "ALTER TABLE dg_orders ADD COLUMN size_label VARCHAR(16) NOT NULL DEFAULT '' AFTER total_usd"),
 ]
 
 INDEX_MIGRATIONS = [
@@ -144,11 +150,11 @@ def create_tables(conn):
     print('[ok] 数据表就绪（%d 张）' % len(statements))
 
 
-def _has_column(cur, column):
+def _has_column(cur, table, column):
     cur.execute(
         'SELECT 1 FROM information_schema.COLUMNS '
         'WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s AND COLUMN_NAME=%s',
-        (DATABASE, 'dg_users', column),
+        (DATABASE, table, column),
     )
     return cur.fetchone() is not None
 
@@ -166,12 +172,15 @@ def ensure_schema(conn):
     """老库升级：Google 登录要用的列与唯一索引，缺哪补哪（幂等）"""
     added = 0
     with conn.cursor() as cur:
-        for column, ddl in COLUMN_MIGRATIONS:
-            if _has_column(cur, column):
+        for table, column, ddl in COLUMN_MIGRATIONS + ORDER_MIGRATIONS:
+            if _has_column(cur, table, column):
                 continue
-            cur.execute(ddl)
-            added += 1
-            print('[ok] 补列 dg_users.%s' % column)
+            try:
+                cur.execute(ddl)
+                added += 1
+                print('[ok] 补列 %s.%s' % (table, column))
+            except pymysql.err.OperationalError as exc:
+                print('[skip] %s.%s 未创建：%s' % (table, column, exc))
 
         for index, ddl in INDEX_MIGRATIONS:
             if _has_index(cur, index):
