@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('checkout_title') }} · {{ settings.SITE_NAME }}{% endblock %}
+{% block content %}
+{% set total = '$%.2f'|format(product.total_usd or 0) %}
+<div class="checkout-wrap">
+    <section class="card">
+        <h1 class="page-title">{{ t('checkout_title') }}</h1>
+        <p class="page-sub">{{ t('checkout_sub') }}</p>
+
+        <div class="checkout-product">
+            <span class="checkout-thumb">
+                <span class="thumb-fallback">{{ product.emoji }}</span>
+                <img class="thumb-photo" src="{{ product.image }}" alt="" onerror="this.remove()">
+            </span>
+            <div class="checkout-meta">
+                <span class="muted small">{{ t('checkout_source') }} · {{ platform }}</span>
+                <h2 class="checkout-title">{{ title }}</h2>
+            </div>
+        </div>
+
+        <dl class="checkout-lines">
+            <div><dt>{{ t('checkout_item') }}</dt><dd>${{ '%.2f'|format(product.price_usd or 0) }}</dd></div>
+            <div><dt>{{ t('checkout_shipping') }}</dt><dd>${{ '%.2f'|format(product.ship_usd or 0) }}</dd></div>
+            <div class="checkout-total"><dt>{{ t('checkout_total') }}</dt><dd>{{ total }}</dd></div>
+        </dl>
+
+        {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+
+        <form method="post" action="{{ url_for('scan.checkout', product_id=product.id) }}">
+            <div class="form-row">
+                <label for="email">{{ t('checkout_email') }}</label>
+                <input class="input" id="email" name="email" type="email" value="{{ email }}"
+                       placeholder="you@example.com" required>
+                <div class="hint">{{ t('checkout_email_hint') }}</div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">{{ t('checkout_btn', total=total) }}</button>
+                <a class="small" href="{{ url_for('home.index') }}">{{ t('checkout_back') }}</a>
+            </div>
+        </form>
+
+        <p class="checkout-note">{{ t('checkout_demo_note') }}</p>
+    </section>
+</div>
+{% endblock %}

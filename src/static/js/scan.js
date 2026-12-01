@@ -30,6 +30,8 @@
             rating: root.dataset.labelRating,
             sold: root.dataset.labelSold,
             view: root.dataset.btnView,
+            payNow: root.dataset.payNow,
+            checkoutBase: root.dataset.checkoutBase,
             mockProduct: root.dataset.badgeMockProduct,
             noteFallback: root.dataset.noteFallback
         }
@@ -206,7 +208,6 @@
             var seller = cfg.lang === 'zh' ? (p.seller_zh || p.seller_en) : (p.seller_en || p.seller_zh);
             var platformClass = p.platform === 'pdd' ? 'platform-pdd' : 'platform-taobao';
             var platformName = cfg.lang === 'zh' ? (p.platform_name_zh || p.platform_name) : p.platform_name;
-            var view = cfg.labels.view.replace('__PLATFORM__', platformName || '');
             return '' +
                 '<article class="product-card' + (p.cheapest ? ' is-cheapest' : '') + '">' +
                     (p.cheapest ? '<span class="ribbon">' + esc(cfg.labels.cheapest) + '</span>' : '') +
@@ -228,8 +229,9 @@
                             '<div><dt>' + esc(cfg.labels.shipping) + '</dt><dd>$' + p.ship_usd.toFixed(2) + '</dd></div>' +
                             '<div class="price-total"><dt>' + esc(cfg.labels.total) + '</dt><dd>$' + p.total_usd.toFixed(2) + '</dd></div>' +
                         '</dl>' +
-                        '<a class="btn btn-primary btn-sm product-cta" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">' +
-                            esc(view) +
+                        '<a class="btn btn-primary btn-sm product-cta" href="' +
+                            esc((cfg.labels.checkoutBase || '/checkout/').replace('__ID__', p.id)) + '">' +
+                            esc(cfg.labels.payNow) +
                         '</a>' +
                     '</div>' +
                 '</article>';

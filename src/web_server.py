@@ -95,8 +95,9 @@ def inject_ui_lang():
     lang = i18n.detect_lang(session.get('lang'), request.cookies.get('lang'))
 
     def lang_url(code):
-        """当前页面切到另一种语言，保留其它查询参数"""
-        args = request.args.to_dict()
+        """当前页面切到另一种语言：路径参数（如 product_id）+ 查询参数都要保留"""
+        args = dict(request.view_args or {})
+        args.update(request.args.to_dict())
         args['lang'] = code
         return url_for(request.endpoint or 'home.index', **args)
 

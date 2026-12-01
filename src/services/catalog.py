@@ -6,15 +6,15 @@
 真实接入要换掉的只有 search() 的实现：
 - 淘宝：淘宝联盟（淘宝客）taobao.tbk.dg.material.optional 等物料接口，需要企业资质 + 媒体备案
 - 拼多多：多多进宝 pdd.ddk.goods.search，个人只能申请「多多客联盟」应用，PID 需备案
-两家都不提供「第三方代下单」接口，所以第一期只做导购跳转，不碰订单。
+两家都不提供「第三方代下单」接口，所以第一期不接联盟、也不给用户外链，
+商品只在站内展示并由站内结账（见 src/services/orders.py）。
 
 把 mock 换成真实接口时，保持返回字段不变即可，前端不用改：
-id / platform / platform_name / title_zh / title_en / emoji / price_cny / ship_cny /
-price_usd / ship_usd / total_usd / seller_zh / seller_en / rating / sold / url
+id / platform / platform_name / title_zh / title_en / emoji / image / price_cny / ship_cny /
+price_usd / ship_usd / total_usd / seller_zh / seller_en / rating / sold
 """
 
 import hashlib
-from urllib.parse import quote
 
 from src.services import fx
 
@@ -33,10 +33,10 @@ def _image_for(scenario, index, seed=''):
     return '%s/%s' % (IMAGE_DIR, IMAGE_POOL[digest[0] % len(IMAGE_POOL)])
 
 
+# 只保留展示用的平台名：商品在站内结账，不再给用户任何外链
 PLATFORMS = {
-    'taobao': {'name': 'Taobao', 'name_zh': '淘宝', 'search': 'https://s.taobao.com/search?q='},
-    'pdd': {'name': 'Pinduoduo', 'name_zh': '拼多多',
-            'search': 'https://mobile.yangkeduo.com/search_result.html?search_key='},
+    'taobao': {'name': 'Taobao', 'name_zh': '淘宝'},
+    'pdd': {'name': 'Pinduoduo', 'name_zh': '拼多多'},
 }
 
 
@@ -177,7 +177,6 @@ def _row(platform, title_zh, title_en, emoji, price_cny, ship_cny,
         'seller_en': seller_en,
         'rating': rating,
         'sold': sold,
-        'url': PLATFORMS[platform]['search'] + quote(title_zh or ''),
     }
 
 

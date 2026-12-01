@@ -4,11 +4,14 @@
 
 from flask import Blueprint, render_template
 
-from src.services import catalog
+from src.services import catalog, orders
 
 home_bp = Blueprint('home', __name__)
 
 
 @home_bp.route('/')
 def index():
-    return render_template('home/landing.html', rows=catalog.marketplace_feed(per_row=8))
+    rows = catalog.marketplace_feed(per_row=8)
+    for row in rows:
+        orders.remember(row['products'])
+    return render_template('home/landing.html', rows=rows)

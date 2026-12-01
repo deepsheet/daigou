@@ -14,11 +14,11 @@ import time
 import uuid
 from datetime import datetime
 
-from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, session, url_for
 
 from config import settings
 from src.logger import logger
-from src.services import catalog, fx, i18n, vision
+from src.services import catalog, fx, i18n, orders, vision
 
 scan_bp = Blueprint('scan', __name__)
 
@@ -167,6 +167,7 @@ def search():
     products = catalog.search(detected, limit=settings.MAX_RESULTS_PER_SEARCH)
     payload = _payload(uuid.uuid4().hex, 'mock', detected, products)
     logger.info('关键词搜索 q=%s scenario=%s products=%d', query, detected['scenario'], len(products))
+    orders.remember(products)
     return _render_scan(lang, initial=payload, query=query)
 
 
@@ -226,6 +227,7 @@ def api_scan():
 
     elapsed = round(time.time() - started, 2)
     mode = 'mock-fallback' if detected.get('fallback') else detected.get('source', 'mock')
+    orders.remember(products)
     payload = _payload(scan_id, mode, detected, products, elapsed, round(size / 1024, 1))
     _save_record(scan_id, payload)
     logger.info(
@@ -233,3 +235,50 @@ def api_scan():
         scan_id, payload['mode'], detected.get('category'), len(products), elapsed,
     )
     return jsonify(payload)
+
+
+# ============================================================
+# 站内结账（不跳淘宝/拼多多）
+# ============================================================
+def _render(lang, template, **context):
+    context.setdefault('lang', lang)
+    context.setdefault('t', lambda key, **kw: i18n.t(lang, key, **kw))
+    context.setdefault('usd_cny', fx.usd_cny())
+    return render_template(template, **context)
+
+
+@scan_bp.route('/checkout/<product_id>', methods=['GET', 'POST'])
+def checkout(product_id):
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
+    session['lang'] = lang
+    product = orders.lookup(product_id)
+    if not product:
+        logger.info('结账时找不到商品 product_id=%s（session 过期？）', product_id)
+        return redirect(url_for('scan.index'))
+
+    user = g.get('user')
+    error = ''
+    email = ((request.form.get('email') if request.method == 'POST' else (user or {}).get('email')) or '').strip()
+
+    if request.method == 'POST':
+        if not orders.valid_email(email):
+            error = i18n.t(lang, 'checkout_bad_email')
+        else:
+            order_no = orders.create_order(product, email, user_id=(user or {}).get('id'))
+            return redirect(url_for('scan.order', order_no=order_no))
+
+    return _render(
+        lang, 'scan/checkout.html',
+        product=product, email=email, error=error,
+        title=(product.get('title_zh') if lang == 'zh' else product.get('title_en')) or product.get('title_en') or '',
+        platform=(product.get('platform_name_zh') if lang == 'zh' else product.get('platform_name')) or '',
+    )
+
+
+@scan_bp.route('/order/<order_no>')
+def order(order_no):
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
+    row = orders.get_order(order_no)
+    if not row:
+        abort(404)
+    return _render(lang, 'scan/order.html', order=row)

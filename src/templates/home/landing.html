@@ -48,7 +48,7 @@
         <div class="rail-track {{ 'rail-track-reverse' if loop.index is even else '' }}">
             {% for repeat in range(2) %}
                 {% for item in row.products %}
-                <a class="deal-card" href="{{ url_for('scan.search', q=item.title_en) }}">
+                <a class="deal-card" href="{{ url_for('scan.checkout', product_id=item.id) }}">
                     <span class="deal-thumb deal-thumb-{{ item.platform }}">
                         <span class="thumb-fallback">{{ item.emoji }}</span>
                         <img class="thumb-photo" src="{{ item.image }}" alt="" decoding="async"

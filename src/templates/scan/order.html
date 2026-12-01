@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('order_title') }} · {{ settings.SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="checkout-wrap">
+    <section class="card order-card">
+        <div class="order-icon">✅</div>
+        <h1 class="page-title">{{ t('order_title') }}</h1>
+        <p class="page-sub">{{ t('order_sub', email=order.email) }}</p>
+
+        <dl class="checkout-lines">
+            <div><dt>{{ t('order_no') }}</dt><dd class="mono">{{ order.order_no }}</dd></div>
+            <div><dt>{{ t('checkout_item') }}</dt><dd>{{ order.title }}</dd></div>
+            <div><dt>{{ t('order_status') }}</dt><dd><span class="pill pill-ok">{{ t('order_paid') }}</span></dd></div>
+            <div class="checkout-total"><dt>{{ t('order_amount') }}</dt><dd>${{ '%.2f'|format(order.total_usd or 0) }}</dd></div>
+        </dl>
+
+        <p class="checkout-note">{{ t('checkout_demo_note') }}</p>
+        <div class="form-actions">
+            <a class="btn btn-primary" href="{{ url_for('home.index') }}">{{ t('order_back') }}</a>
+            <a class="btn btn-outline" href="{{ url_for('scan.index') }}">{{ t('nav_scan') }}</a>
+        </div>
+    </section>
+</div>
+{% endblock %}
