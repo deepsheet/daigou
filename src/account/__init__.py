@@ -2,7 +2,7 @@
 
 """账户模块：注册 / 登录 / 登出"""
 
-from flask import Blueprint, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from config import settings
@@ -10,6 +10,15 @@ from src.common import db
 from src.common.auth import login_user, logout_user
 from src.common.utils import validate_nickname, validate_username
 from src.logger import logger
+from src.services import i18n
+
+
+def _lang():
+    return i18n.detect_lang(request.args.get('lang'), session.get('lang'))
+
+
+def _t(key, **kwargs):
+    return i18n.t(_lang(), key, **kwargs)
 
 account_bp = Blueprint('account', __name__)
 
@@ -29,17 +38,17 @@ def register():
 
         error = None
         if validate_username(username):
-            error = validate_username(username)
-        elif validate_nickname(nickname):
-            error = validate_nickname(nickname)
+            error = validate_username(username, _lang())
+        elif validate_nickname(nickname, _lang()):
+            error = validate_nickname(nickname, _lang())
         elif len(password) < settings.MIN_PASSWORD_LEN:
-            error = '密码至少 %d 位' % settings.MIN_PASSWORD_LEN
+            error = _t('flash_pw_short', n=settings.MIN_PASSWORD_LEN)
         elif password != password2:
-            error = '两次输入的密码不一致'
+            error = _t('flash_pw_mismatch')
         elif db.query_one('SELECT id FROM dg_users WHERE username=%s', (username,)):
-            error = '登录名已被占用'
+            error = _t('flash_username_taken')
         elif db.query_one('SELECT id FROM dg_users WHERE nickname=%s', (nickname,)):
-            error = '昵称已被占用'
+            error = _t('flash_nickname_taken')
 
         if error:
             flash(error, 'error')
@@ -52,7 +61,7 @@ def register():
             logger.info('新用户注册 id=%s username=%s', uid, username)
             row = db.query_one('SELECT * FROM dg_users WHERE id=%s', (uid,))
             login_user(row)
-            flash('欢迎加入 %s，%s！' % (settings.SITE_NAME_EN, nickname), 'success')
+            flash(_t('flash_welcome_join', site=settings.SITE_NAME_EN, name=nickname), 'success')
             return redirect(url_for('home.index'))
 
     return render_template('account/register.html', form=form)
@@ -70,14 +79,14 @@ def login():
         row = db.query_one('SELECT * FROM dg_users WHERE username=%s', (username,))
 
         if not row:
-            flash('登录名或密码不正确', 'error')
+            flash(_t('flash_login_bad'), 'error')
         elif row['status'] != 1:
-            flash('该账号已被禁用，请联系管理员', 'error')
+            flash(_t('flash_account_disabled'), 'error')
         elif not check_password_hash(row['password_hash'], password):
-            flash('登录名或密码不正确', 'error')
+            flash(_t('flash_login_bad'), 'error')
         else:
             login_user(row)
-            flash('欢迎回来，%s' % row['nickname'], 'success')
+            flash(_t('flash_welcome_back', name=row['nickname']), 'success')
             if next_path.startswith('/') and not next_path.startswith('//'):
                 return redirect(next_path)
             return redirect(url_for('home.index'))
@@ -88,5 +97,5 @@ def login():
 @account_bp.route('/logout', methods=['POST'])
 def logout():
     logout_user()
-    flash('已退出登录', 'info')
+    flash(_t('flash_logged_out'), 'info')
     return redirect(url_for('home.index'))

@@ -44,19 +44,21 @@ def clamp_text(text, max_len):
     return text[:max_len]
 
 
-def validate_nickname(nickname):
+def validate_nickname(nickname, lang='zh'):
     """校验昵称，返回错误信息（None 表示通过）"""
+    from src.services import i18n
     nickname = (nickname or '').strip()
     if not nickname:
-        return '昵称不能为空'
+        return i18n.t(lang, 'flash_nickname')
     if not NICKNAME_RE.match(nickname):
-        return '昵称需为 2-16 位中英文、数字、下划线或连字符，不能含空格'
+        return i18n.t(lang, 'flash_nickname')
     return None
 
 
-def validate_username(username):
+def validate_username(username, lang='zh'):
+    from src.services import i18n
     if not USERNAME_RE.match(username or ''):
-        return '登录名需为 3-32 位字母、数字或下划线'
+        return i18n.t(lang, 'flash_username')
     return None
 
 

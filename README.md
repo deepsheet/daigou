@@ -133,12 +133,13 @@ LLM_MODELS = {'vision': {
 
 `/` 是一屏深色商城首页，数据来自 `src/services/catalog.py` 的 `marketplace_feed()`：
 
-- **三排斜向自动滚动橱窗**：纯 CSS `animation`，相邻排反向滚动，鼠标悬停暂停，`prefers-reduced-motion` 下自动停止
+- **三排斜向自动滚动橱窗**：纯 CSS `animation`（34s / 42s / 38s 一轮），相邻排反向滚动，鼠标悬停暂停，`prefers-reduced-motion` 下自动停止
 - **海内外价对比**：每张卡片同时给出「美国零售价」（模拟值 = 中国到手价 × 1.8~3.2，`.99` 结尾）与「中国到手价」，并按差额算出「省 X%」
 - **搜索**：`GET /search?q=` 直接出一屏结果（第一期复用 mock 检索，不调模型），首页搜索框与分类胶囊都指向它
-- **深色主题**：只作用于首页（`body.theme-dark` 覆盖 CSS 变量），登录/识图等页面保持浅色
+- **整站深色**：调色板集中在 `:root`，首页 / 识图 / 登录 / 注册 / 错误页统一深色；首页橱窗额外加斜向滚动
 
 橱窗数据全部是演示数据，接真实联盟接口后 `marketplace_feed()` 内部换成真实价格即可，模板不用动。
+
 ## Google 登录
 
 登录页在配置了 Google OAuth 之后会多出 `Continue with Google` 按钮（没配置时按钮自动隐藏，不影响账号密码登录）。

@@ -15,10 +15,20 @@ import time
 
 from flask import Blueprint, flash, redirect, request, session, url_for
 
+from config import settings
+
 from src.common import db
 from src.common.auth import login_user
 from src.logger import logger
-from src.services import google_oauth
+from src.services import google_oauth, i18n
+
+
+def _lang():
+    return i18n.detect_lang(request.args.get('lang'), session.get('lang'))
+
+
+def _t(key, **kwargs):
+    return i18n.t(_lang(), key, **kwargs)
 
 google_bp = Blueprint('google_auth', __name__)
 
@@ -115,7 +125,7 @@ def start():
     conf = google_oauth.load_config()
     if not google_oauth.is_configured(conf):
         logger.warning('未配置 Google OAuth，/account/google 被访问')
-        flash('Google 登录还没有配置（缺 client_id / client_secret）', 'warning')
+        flash(_t('flash_google_not_configured'), 'warning')
         return redirect(url_for('account.login'))
 
     state = google_oauth.new_state()
@@ -129,28 +139,28 @@ def start():
 def callback():
     conf = google_oauth.load_config()
     if not google_oauth.is_configured(conf):
-        flash('Google 登录还没有配置', 'warning')
+        flash(_t('flash_google_not_configured'), 'warning')
         return redirect(url_for('account.login'))
 
     # 用户在 Google 页面点了取消
     if request.args.get('error'):
         logger.info('Google 登录被取消/拒绝: %s', request.args.get('error'))
-        flash('已取消 Google 登录', 'info')
+        flash(_t('flash_google_cancelled'), 'info')
         return redirect(url_for('account.login'))
 
     expected_state = session.pop(STATE_KEY, None)
     issued_at = session.pop(STATE_TS_KEY, 0) or 0
     if not google_oauth.check_state(expected_state, request.args.get('state')):
         logger.warning('Google 回调 state 不匹配（可能是 CSRF 或页面过期）')
-        flash('登录状态已过期，请重新点击 Google 登录', 'error')
+        flash(_t('flash_google_state'), 'error')
         return redirect(url_for('account.login'))
     if time.time() - int(issued_at) > STATE_TTL:
-        flash('登录链接已过期，请重新点击 Google 登录', 'error')
+        flash(_t('flash_google_expired'), 'error')
         return redirect(url_for('account.login'))
 
     code = request.args.get('code')
     if not code:
-        flash('Google 没有返回授权码，请重试', 'error')
+        flash(_t('flash_google_no_code'), 'error')
         return redirect(url_for('account.login'))
 
     try:
@@ -164,14 +174,15 @@ def callback():
         return redirect(url_for('account.login'))
     except Exception:
         logger.exception('Google 登录出现未预期错误')
-        flash('Google 登录失败，请稍后再试', 'error')
+        flash(_t('flash_google_failed'), 'error')
         return redirect(url_for('account.login'))
 
     if not user_row or user_row.get('status') != 1:
-        flash('该账号已被禁用，请联系管理员', 'error')
+        flash(_t('flash_account_disabled'), 'error')
         return redirect(url_for('account.login'))
 
     login_user(user_row)
-    flash(('欢迎加入，%s！' if created else '欢迎回来，%s') % user_row['nickname'], 'success')
+    flash(_t('flash_welcome_join' if created else 'flash_welcome_back',
+              site=settings.SITE_NAME_EN, name=user_row['nickname']), 'success')
     logger.info('Google 登录成功 id=%s created=%s', user_row['id'], created)
     return redirect(url_for('home.index'))
