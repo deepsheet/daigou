@@ -96,18 +96,35 @@ curl http://127.0.0.1:8004/api/health
 | `src/templates/scan/index.html` | 上传 + 结果页（单页，无前端构建） |
 | `src/static/js/scan.js` | 客户端压缩（长边 1600 / JPEG 0.85）、上传、渲染 |
 
-配置（`config/llmconfig.py`，不入库）：
+配置（`config/llmconfig.py`，不入库）。**任何 OpenAI 兼容的视觉模型都能用**，只换 `provider` + `api_key`：
 
 ```python
 LLM_MODELS = {'vision': {
-    'api_key': 'sk-xxx',                                     # 阿里云百炼 API-KEY
-    'base_url': 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-    'model': 'qwen-vl-max',                                  # 或 qwen-vl-plus / qwen3-vl-plus
+    'provider': 'dashscope',      # dashscope | zhipu | openai | custom
+    'api_key': 'sk-xxx',
+    'base_url': '',               # 留空用 provider 默认
+    'model': '',                  # 留空用 provider 默认
     'timeout': 60,
 }}
 ```
 
-- 也可以不改文件，直接 `set DASHSCOPE_API_KEY=sk-xxx`（Windows）/ `export DASHSCOPE_API_KEY=sk-xxx`（Linux）。
+| provider | 默认 base_url | 默认模型 | 说明 |
+| --- | --- | --- | --- |
+| `dashscope` | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-vl-max` | 阿里云百炼 / 千问，新用户 90 天免费额度（华北2 北京） |
+| `zhipu` | `https://open.bigmodel.cn/api/paas/v4` | `glm-4v-flash` | 智谱 GLM-4V，**该模型官方免费**，手机号注册即可 |
+| `openai` | `https://api.openai.com/v1` | `gpt-4o-mini` | 需要海外网络与付费额度 |
+| `custom` | 自己填 | 自己填 | Ollama / vLLM / SiliconFlow / OpenRouter 等任何兼容服务 |
+
+测一张图（不落盘、只在本次进程生效）：
+
+```bash
+python scripts/test_vision.py                          # 用内置示例图
+python scripts/test_vision.py photo.jpg                # 用自己的图
+python scripts/test_vision.py --provider zhipu --key sk-xxx
+```
+
+- 也可以不改文件，用环境变量（优先级更高）：`DG_VISION_PROVIDER` / `DG_VISION_API_KEY` / `DG_VISION_BASE_URL` / `DG_VISION_MODEL`，旧的 `DASHSCOPE_API_KEY` 仍然兼容。
+- **改 Key 不需要重启服务**：程序按 `config/llmconfig.py` 的修改时间自动重新加载。
 - **没有 Key 也能跑**：自动使用 mock 识图，页面标注 `Demo`，便于先验证流程。
 - 模型调用失败（断网 / Key 失效 / 超时）会**降级到 mock**并在结果页提示，不会把用户卡住。
 - 演示时固定 mock 场景：`DG_MOCK_SCENARIO=sneakers`（可选 `tote` / `earbuds`）。
@@ -116,7 +133,7 @@ LLM_MODELS = {'vision': {
 接口返回（`POST /api/scan`，multipart 字段名 `photo`）：
 
 ```json
-{"ok": true, "mode": "mock|qwen|mock-fallback", "scan_id": "...",
+{"ok": true, "mode": "dashscope|zhipu|openai|custom|mock|mock-fallback", "scan_id": "...",
  "detected": {"category": "...", "keywords_zh": [], "keywords_en": [], "confidence": 0.86},
  "products": [{"platform": "pdd", "title_en": "...", "image": "/static/img/products/tote-2.jpg",
                 "price_usd": 2.79, "ship_usd": 1.69, "total_usd": 4.48}],

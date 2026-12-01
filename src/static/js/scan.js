@@ -165,7 +165,8 @@
         var products = payload.products || [];
 
         var modeBadge = document.getElementById('mode-badge');
-        modeBadge.textContent = payload.mode === 'qwen' ? 'Qwen VL' : 'Demo';
+        var modeLabels = { dashscope: 'Qwen VL', zhipu: 'GLM-4V', openai: 'OpenAI Vision', custom: 'Vision' };
+        modeBadge.textContent = modeLabels[payload.mode] || 'Demo';
         document.getElementById('elapsed').textContent = (payload.meta && payload.meta.elapsed
             ? payload.meta.elapsed + 's' : '');
 

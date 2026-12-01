@@ -21,7 +21,7 @@ from flask import Flask, jsonify, render_template, request, session, url_for
 from src.common import auth, db
 from src.common.utils import fmt_date, fmt_time
 from src.logger import logger
-from src.services import google_oauth, i18n
+from src.services import google_oauth, i18n, vision
 from config import settings
 
 # ============================================================
@@ -149,7 +149,9 @@ def health():
     except Exception as exc:  # 数据库未初始化时也要能回答「服务在跑」
         db_ok = False
         logger.debug('health db check failed: %s', exc)
-    return jsonify(status='ok', service=settings.SITE_NAME_EN, db=db_ok)
+    conf = vision.load_settings()
+    vision_mode = conf['provider'] if conf['api_key'] else 'mock'
+    return jsonify(status='ok', service=settings.SITE_NAME_EN, db=db_ok, vision=vision_mode)
 
 
 @app.after_request

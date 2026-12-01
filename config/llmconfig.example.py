@@ -6,23 +6,35 @@
 用法：
     cp config/llmconfig.example.py config/llmconfig.py
 然后填入自己的密钥（config/llmconfig.py 已被 .gitignore 忽略，不会上传）。
+改完不需要重启服务，程序会按文件修改时间自动重新加载。
 
-当前使用：阿里云百炼（DashScope）的千问视觉模型，OpenAI 兼容接口。
-- 控制台：https://bailian.console.aliyun.com/  → API-KEY 管理
-- 兼容地址：https://dashscope.aliyuncs.com/compatible-mode/v1
-- 视觉模型：qwen-vl-max（通用）、qwen-vl-plus（更便宜）、qwen3-vl-plus（新一代）
+支持的 provider（都是 OpenAI 兼容接口，只换 base_url / model 即可）：
+- dashscope : 阿里云百炼 / 千问，base_url 固定，模型 qwen-vl-max / qwen-vl-plus / qwen3-vl-plus
+              （新用户有 90 天免费额度，仅华北2北京地域）
+- zhipu     : 智谱 GLM-4V，模型 glm-4v-flash（目前官方免费），注册手机号即可拿 Key
+- openai    : OpenAI，gpt-4o-mini / gpt-4o
+- custom    : 任何自建或第三方 OpenAI 兼容服务（Ollama、vLLM、SiliconFlow、OpenRouter…）
+              这时 base_url 和 model 必须自己填
 
-api_key 留空时，站点自动退回 mock 识图（流程可跑通，结果标注 Demo）。
+也可以完全不改文件，用环境变量（优先级更高）：
+    DG_VISION_PROVIDER / DG_VISION_API_KEY / DG_VISION_BASE_URL / DG_VISION_MODEL
 """
 
 LLM_MODELS = {
     'vision': {
-        # 建议只通过 config/llmconfig.py（不入库）或环境变量 DASHSCOPE_API_KEY 提供
+        # dashscope | zhipu | openai | custom
+        'provider': 'dashscope',
+
+        # 你的 Key（必填；留空则自动走 Demo 模式）
         'api_key': '',
-        # OpenAI 兼容的 base_url，末尾不要带 /chat/completions
-        'base_url': 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-        'model': 'qwen-vl-max',
-        # 单次识图的超时秒数
+
+        # 留空就用 provider 的默认地址；custom 必须填
+        'base_url': '',
+
+        # 留空就用 provider 的默认模型；custom 必须填
+        'model': '',
+
+        # 单次识图超时（秒）
         'timeout': 60,
     },
 }
