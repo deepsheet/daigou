@@ -18,7 +18,7 @@ from flask import Blueprint, abort, g, jsonify, redirect, render_template, reque
 
 from config import settings
 from src.logger import logger
-from src.services import catalog, fx, i18n, orders, vision
+from src.services import catalog, fx, i18n, orders, product_detail, vision
 
 scan_bp = Blueprint('scan', __name__)
 
@@ -282,3 +282,38 @@ def order(order_no):
     if not row:
         abort(404)
     return _render(lang, 'scan/order.html', order=row)
+
+
+# ============================================================
+# 商品详情：简介 + 功能 + 价格历史
+# ============================================================
+@scan_bp.route('/product/<product_id>')
+def product_detail_page(product_id):
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
+    session['lang'] = lang
+
+    product = orders.lookup(product_id)
+    if not product:
+        logger.info('详情页找不到商品 product_id=%s（session 过期？）', product_id)
+        return redirect(url_for('home.index'))
+
+    title = (product.get('title_zh') if lang == 'zh' else product.get('title_en')) or product.get('title_en') or ''
+    platform = (product.get('platform_name_zh') if lang == 'zh' else product.get('platform_name')) or ''
+
+    history = product_detail.price_history(product)
+    stats = product_detail.price_stats(history)
+    chart = product_detail.chart_geometry(history)
+    feature_list = [
+        {'icon': f['icon'], 'text': i18n.t(lang, f['key'], **f['params'])}
+        for f in product_detail.features(product)
+    ]
+
+    return _render(
+        lang, 'scan/detail.html',
+        product=product, title=title, platform=platform,
+        history=history, stats=stats, chart=chart, features=feature_list,
+        desc_p1=i18n.t(lang, 'detail_desc_p1', title=title, platform=platform),
+        desc_p2=i18n.t(lang, 'detail_desc_p2'),
+        saved=i18n.t(lang, 'detail_saved', amount='$%.2f' % max(0, stats['high'] - stats['current'])),
+        months=len(history),
+    )

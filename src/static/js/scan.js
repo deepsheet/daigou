@@ -32,6 +32,7 @@
             view: root.dataset.btnView,
             payNow: root.dataset.payNow,
             checkoutBase: root.dataset.checkoutBase,
+            detailBase: root.dataset.detailBase,
             mockProduct: root.dataset.badgeMockProduct,
             noteFallback: root.dataset.noteFallback
         }
@@ -212,10 +213,11 @@
             return '' +
                 '<article class="product-card' + (p.cheapest ? ' is-cheapest' : '') + '">' +
                     (p.cheapest ? '<span class="ribbon">' + esc(cfg.labels.cheapest) + '</span>' : '') +
-                    '<div class="product-thumb ' + platformClass + '">' +
+                    '<a class="product-thumb ' + platformClass + '" href="' +
+                        esc((cfg.labels.detailBase || '/product/').replace('__ID__', p.id)) + '" title="' + esc(title) + '">' +
                         '<span class="thumb-fallback">' + esc(p.emoji) + '</span>' +
                         '<img class="thumb-photo" src="' + esc(p.image || '') + '" alt="" loading="lazy" onerror="this.remove()">' +
-                    '</div>' +
+                    '</a>' +
                     '<div class="product-body">' +
                         '<div class="product-platform">' +
                             '<span class="tag ' + platformClass + '">' + esc(platformName) + '</span>' +

@@ -48,24 +48,26 @@
         <div class="rail-track {{ 'rail-track-reverse' if loop.index is even else '' }}">
             {% for repeat in range(2) %}
                 {% for item in row.products %}
-                <a class="deal-card" href="{{ url_for('scan.checkout', product_id=item.id) }}">
-                    <span class="deal-thumb deal-thumb-{{ item.platform }}">
+                <article class="deal-card">
+                    <a class="deal-thumb deal-thumb-{{ item.platform }}"
+                       href="{{ url_for('scan.product_detail_page', product_id=item.id) }}"
+                       aria-label="{{ item.title_en }}">
                         <span class="thumb-fallback">{{ item.emoji }}</span>
-                        <img class="thumb-photo" src="{{ item.image }}" alt="" decoding="async"
+                        <img class="thumb-photo" src="{{ item.image }}" alt="{{ item.title_en }}" decoding="async"
                              onerror="this.remove()">
-                    </span>
+                    </a>
                     <span class="deal-body">
                         <span class="deal-top">
                             <span class="deal-platform {{ 'pdd' if item.platform == 'pdd' else 'tb' }}">{{ item.platform_name }}</span>
                             <span class="deal-save">{{ t('home_save', pct=item.save_pct) }}</span>
                         </span>
-                        <span class="deal-title">{{ item.title_zh if ui_lang == 'zh' else item.title_en }}</span>
+                        <a class="deal-title" href="{{ url_for('scan.product_detail_page', product_id=item.id) }}">{{ item.title_zh if ui_lang == 'zh' else item.title_en }}</a>
                         <span class="deal-prices">
                             <span class="price-us"><i>{{ t('home_us_retail') }}</i><s>${{ '%.2f'|format(item.overseas_usd) }}</s></span>
                             <span class="price-cn"><i>{{ t('home_cn_landed') }}</i><b>${{ '%.2f'|format(item.total_usd) }}</b></span>
                         </span>
                     </span>
-                </a>
+                </article>
                 {% endfor %}
             {% endfor %}
         </div>

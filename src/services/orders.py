@@ -26,7 +26,8 @@ EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$')
 
 # 结账只需要这些字段，避免把整条商品都塞进 session
 KEEP_FIELDS = ('id', 'title_zh', 'title_en', 'image', 'emoji', 'platform', 'platform_name',
-               'platform_name_zh', 'price_usd', 'ship_usd', 'total_usd', 'seller_en', 'seller_zh')
+               'platform_name_zh', 'price_usd', 'ship_usd', 'total_usd', 'seller_en', 'seller_zh',
+               'rating', 'sold')
 
 
 def remember(products):
