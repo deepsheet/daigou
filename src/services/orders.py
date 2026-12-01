@@ -9,6 +9,7 @@
 - 支付未接真实通道：确认后订单直接记为 paid，并标注为演示环境。
 """
 
+import json
 import os
 import re
 import secrets
@@ -31,22 +32,67 @@ KEEP_FIELDS = ('id', 'title_zh', 'title_en', 'image', 'emoji', 'platform', 'plat
 
 
 def remember(products):
-    """把本次展示过的商品放进 session，供 /checkout 按 id 取回"""
+    """
+    把本次展示过的商品放进 session（快路径）并落库（兜底）。
+
+    落库之后，详情页/结账链接可以随便分享：别人没有这个 session 也能查得到。
+    """
     if not products:
         return
     stored = session.get(RECENT_KEY) or {}
+    snaps = []
     for item in products:
-        stored[item['id']] = {key: item.get(key) for key in KEEP_FIELDS}
+        snapshot = {key: item.get(key) for key in KEEP_FIELDS}
+        stored[item['id']] = snapshot
+        snaps.append(snapshot)
     if len(stored) > MAX_RECENT:
-        # 保留最近写入的一批（dict 保序，超出就丢最早的）
         stored = dict(list(stored.items())[-MAX_RECENT:])
     session[RECENT_KEY] = stored
+    _persist(snaps)
+
+
+def _persist(snapshots):
+    """批量 upsert 商品快照（失败不影响页面）"""
+    rows = []
+    for snap in snapshots:
+        rows.append((snap['id'], json.dumps(snap, ensure_ascii=False)))
+    if not rows:
+        return
+    try:
+        for start in range(0, len(rows), 50):
+            chunk = rows[start:start + 50]
+            placeholders = ','.join(['(%s, %s, NOW(), NOW())'] * len(chunk))
+            args = [value for row in chunk for value in row]
+            db.execute(
+                'INSERT INTO dg_products (id, payload, created_at, updated_at) VALUES ' + placeholders +
+                ' ON DUPLICATE KEY UPDATE payload=VALUES(payload), updated_at=NOW()',
+                tuple(args),
+            )
+    except Exception as exc:  # 表没建好时也不要影响页面
+        logger.warning('商品快照落库失败: %s', exc)
 
 
 def lookup(product_id):
-    """按 id 取回之前展示过的商品；取不到返回 None"""
+    """按 id 取商品：先看 session，再查数据库（分享链接时只有数据库里有）"""
     stored = session.get(RECENT_KEY) or {}
-    return stored.get(product_id)
+    hit = stored.get(product_id)
+    if hit:
+        return hit
+    try:
+        row = db.query_one('SELECT payload FROM dg_products WHERE id=%s', (product_id,))
+    except Exception as exc:
+        logger.warning('商品快照查询失败: %s', exc)
+        return None
+    if not row:
+        return None
+    try:
+        snap = json.loads(row['payload'])
+    except (TypeError, ValueError):
+        return None
+    # 回填 session，后续结账更快
+    stored[product_id] = snap
+    session[RECENT_KEY] = stored
+    return snap
 
 
 def valid_email(email):

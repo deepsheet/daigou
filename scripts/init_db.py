@@ -31,6 +31,7 @@ DATABASE = DB_CONFIG.get('database', 'daigou')
 # 建表顺序（被引用的表在前）；DROP 时逆序。新表往后追加即可
 TABLES = [
     'dg_users',
+    'dg_products',
     'dg_orders',
 ]
 
@@ -73,6 +74,13 @@ CREATE TABLE IF NOT EXISTS dg_orders (
   UNIQUE KEY uniq_order_no (order_no),
   KEY idx_email (email),
   KEY idx_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+
+CREATE TABLE IF NOT EXISTS dg_products (
+  id VARCHAR(32) PRIMARY KEY,
+  payload LONGTEXT NOT NULL,
+  created_at DATETIME,
+  updated_at DATETIME
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 """
 
