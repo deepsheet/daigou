@@ -4,6 +4,12 @@
 
 <section class="shop-hero">
     <div class="shop-hero-glow" aria-hidden="true"></div>
+    <div class="home-langs" aria-label="{{ t('lang_switch') }}">
+        {% for code, label in languages %}
+        <a class="lang-chip{{ ' is-active' if code == ui_lang }}" href="{{ lang_url(code) }}"
+           hreflang="{{ code }}" lang="{{ code }}">{{ label }}</a>
+        {% endfor %}
+    </div>
     <span class="hero-eyebrow">{{ t('home_eyebrow') }}</span>
     <h1 class="shop-title">{{ t('home_h1')|safe }}</h1>
     <p class="shop-sub">{{ t('home_sub') }}</p>

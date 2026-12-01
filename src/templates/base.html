@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ 'zh-CN' if ui_lang == 'zh' else 'en' }}">
+<html lang="{{ 'zh-CN' if ui_lang == 'zh' else ui_lang }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,6 +28,18 @@
         <button class="nav-toggle" id="nav-toggle" type="button" aria-label="{{ t('nav_toggle') }}">☰</button>
 
         <nav class="nav" id="nav">
+            <details class="lang-menu">
+                <summary class="lang-summary" aria-label="{{ t('lang_switch') }}">
+                    <span class="lang-globe" aria-hidden="true">🌐</span>
+                    <span class="lang-code">{{ ui_lang|upper }}</span>
+                </summary>
+                <div class="lang-list" role="menu">
+                    {% for code, label in languages %}
+                    <a class="lang-item{{ ' is-active' if code == ui_lang }}" href="{{ lang_url(code) }}"
+                       hreflang="{{ code }}" role="menuitem">{{ label }}</a>
+                    {% endfor %}
+                </div>
+            </details>
             <button class="theme-toggle" id="theme-toggle" type="button" aria-label="{{ t('theme_toggle') }}" aria-pressed="false">
                 <span class="theme-icon">🌙</span>
             </button>

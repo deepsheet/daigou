@@ -139,6 +139,25 @@ LLM_MODELS = {'vision': {
 - **搜索**：`GET /search?q=` 直接出一屏结果（第一期复用 mock 检索，不调模型），首页搜索框与分类胶囊都指向它
 - **亮 / 暗主题**：顶栏右侧按钮切换，写 `html[data-theme="light"]` 并存 `localStorage`，默认暗色；全站页面（首页 / 识图 / 登录 / 错误页）同步生效
 
+## 多语言（五种）
+
+支持 **English / 中文 / Español / Français / Deutsch**，切换入口有两个：
+
+- 首页 hero 右上角一排语言胶囊（当前语言高亮）
+- 顶栏 🌐 菜单（所有页面都有，显示当前语言代码）
+
+实现要点：
+
+| 位置 | 说明 |
+| --- | --- |
+| `src/services/i18n.py` | 英文 / 中文文案 + `normalize()`（`fr-CA` → `fr`）、`t(lang, key)` 调用入口 |
+| `src/services/locales.py` | 西 / 法 / 德语三个语言包，合并进 `STRINGS`；`LANGUAGES` 定义菜单顺序与母语名 |
+| 切换方式 | `?lang=es` → 写 `session['lang']`，保持当前页面的其它查询参数（如 `q=`） |
+| `html lang` | 跟随当前语言输出（中文为 `zh-CN`，其余为 `es` / `fr` / `de`） |
+| 缺失文案 | 回退英文（`t()` 内置），新增语种只需往 `locales.py` 补 dict |
+
+已知边界：**商品标题 / 店铺名目前只有中英文**（mock 数据），其它语种回退显示英文；真实联盟接口返回的原始标题本来就是中文，届时需要按语种做一层标题翻译。
+
 橱窗数据全部是演示数据，接真实联盟接口后 `marketplace_feed()` 内部换成真实价格即可，模板不用动。
 
 ## Google 登录

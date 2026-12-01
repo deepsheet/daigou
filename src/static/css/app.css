@@ -610,3 +610,39 @@ html[data-theme="light"] .shop-cta {
     background: linear-gradient(120deg, #fff6ee, #ffffff 60%);
     border-color: #f1e2d4;
 }
+
+/* ---------- 语言切换 ---------- */
+.lang-menu { position: relative; margin-right: 4px; }
+.lang-summary {
+    display: inline-flex; align-items: center; gap: 5px; list-style: none; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px;
+    font-size: 12.5px; color: var(--ink); background: none; user-select: none;
+}
+.lang-summary::-webkit-details-marker { display: none; }
+.lang-summary:hover { background: var(--primary-soft); border-color: rgba(249, 115, 22, .45); }
+.lang-menu[open] .lang-summary { background: var(--primary-soft); border-color: rgba(249, 115, 22, .45); }
+.lang-globe { font-size: 13px; }
+.lang-code { font-weight: 700; letter-spacing: .5px; }
+.lang-list {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 150px; padding: 6px;
+    display: flex; flex-direction: column; gap: 2px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+}
+.lang-item { display: block; padding: 7px 10px; border-radius: 8px; font-size: 13.5px; color: var(--ink); }
+.lang-item:hover { background: var(--primary-soft); text-decoration: none; }
+.lang-item.is-active { background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; }
+
+.home-langs { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin: 0 0 10px; }
+.lang-chip {
+    border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; padding: 3px 12px;
+    font-size: 12.5px; color: rgba(255, 255, 255, .78); background: rgba(255, 255, 255, .05);
+}
+.lang-chip:hover { color: #fff; border-color: rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .12); text-decoration: none; }
+.lang-chip.is-active { color: #fff; background: var(--primary); border-color: var(--primary); font-weight: 700; }
+
+@media (max-width: 640px) {
+    .lang-menu { width: 100%; margin: 2px 0; }
+    .lang-summary { width: 100%; justify-content: space-between; }
+    .lang-list { position: static; margin-top: 6px; box-shadow: none; }
+    .home-langs { justify-content: flex-start; }
+}

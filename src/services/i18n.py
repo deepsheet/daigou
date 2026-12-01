@@ -9,8 +9,10 @@
 
 import re
 
+from src.services.locales import LANGUAGES, STRINGS_DE, STRINGS_ES, STRINGS_FR
+
 DEFAULT_LANG = 'en'
-SUPPORTED_LANGS = ('en', 'zh')
+SUPPORTED_LANGS = ('en', 'zh', 'es', 'fr', 'de')
 
 STRINGS = {
     'en': {
@@ -262,23 +264,32 @@ STRINGS = {
         'error_rate': '短时间内扫得太频繁，请过几分钟再试。',
         'error_network': '网络异常，检查网络后重试。',
 
-        'lang_switch': 'English',
+        'lang_switch': '语言',
         'lang_switch_href_note': '',
     },
 }
 
-# 中文地区 → zh，其余默认英文
+# 新增语种直接合并进来，调用方仍然只用 i18n.t(lang, key)
+STRINGS.update({'es': STRINGS_ES, 'fr': STRINGS_FR, 'de': STRINGS_DE})
+
 ZH_PREFIXES = ('zh',)
 
 
 def normalize(value):
-    """把 zh-CN / en-US / ZH 之类的值收敛成 en / zh"""
+    """把 zh-CN / en-US / ES / fr-CA 之类的值收敛成支持的语言代码"""
     code = re.sub(r'[^a-zA-Z-]', '', (value or '')).lower()
     if not code:
         return DEFAULT_LANG
-    if code.split('-')[0] in ZH_PREFIXES:
-        return 'zh'
-    return 'en'
+    base = code.split('-')[0]
+    return base if base in SUPPORTED_LANGS else DEFAULT_LANG
+
+
+def language_label(code):
+    """语言切换菜单里显示的名字（母语名）"""
+    for key, label in LANGUAGES:
+        if key == code:
+            return label
+    return (code or DEFAULT_LANG).upper()
 
 
 def detect_lang(*hints):

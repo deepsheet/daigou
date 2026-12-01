@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 import redis
-from flask import Flask, jsonify, render_template, request, session
+from flask import Flask, jsonify, render_template, request, session, url_for
 
 from src.common import auth, db
 from src.common.utils import fmt_date, fmt_time
@@ -89,10 +89,22 @@ app.jinja_env.filters['fmt_date'] = fmt_date
 @app.context_processor
 def inject_ui_lang():
     """模板里统一用 t('key') 取文案，语言按 ?lang= → session → 默认（英文）"""
-    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'))
+    requested = request.args.get('lang')
+    if requested:
+        session['lang'] = i18n.normalize(requested)
+    lang = i18n.detect_lang(session.get('lang'))
+
+    def lang_url(code):
+        """当前页面切到另一种语言，保留其它查询参数"""
+        args = request.args.to_dict()
+        args['lang'] = code
+        return url_for(request.endpoint or 'home.index', **args)
+
     return {
         'ui_lang': lang,
         't': lambda key, **kwargs: i18n.t(lang, key, **kwargs),
+        'languages': i18n.LANGUAGES,
+        'lang_url': lang_url,
         'other_lang': 'zh' if lang == 'en' else 'en',
         'google_enabled': google_oauth.is_configured(),
     }
