@@ -226,7 +226,9 @@
                                 esc(p.sold) + ' ' + esc(cfg.labels.sold) +
                             '</span>' +
                         '</div>' +
-                        '<h3 class="product-title">' + esc(title) + '</h3>' +
+                        '<h3 class="product-title"><a href="' +
+                            esc((cfg.labels.detailBase || '/product/').replace('__ID__', p.id)) + '">' +
+                            esc(title) + '</a></h3>' +
                         '<dl class="price-list">' +
                             '<div><dt>' + esc(cfg.labels.item) + '</dt><dd>$' + p.price_usd.toFixed(2) + '</dd></div>' +
                             '<div><dt>' + esc(cfg.labels.shipping) + '</dt><dd>$' + p.ship_usd.toFixed(2) + '</dd></div>' +

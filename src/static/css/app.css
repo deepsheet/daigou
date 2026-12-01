@@ -668,6 +668,12 @@ html[data-theme="light"] .shop-cta {
     .price-stats { gap: 18px; }
 }
 
+
+.deal-hint { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.deal-card:hover .deal-hint { color: #ffb27a; }
+.product-title a { color: inherit; }
+.product-title a:hover { color: var(--primary); }
+
 /* ---------- 站内结账 / 订单 ---------- */
 .checkout-wrap { max-width: 560px; margin: 22px auto; }
 .checkout-product { display: flex; gap: 14px; align-items: center; padding: 14px; margin: 16px 0 8px;

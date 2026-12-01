@@ -537,3 +537,14 @@ DETAIL_STRINGS = {
 
 for _code, _extra in DETAIL_STRINGS.items():
     STRINGS.setdefault(_code, {}).update(_extra)
+
+
+HOME_HINT = {
+    'en': {'home_detail': 'View details →'},
+    'zh': {'home_detail': '查看详情 →'},
+    'es': {'home_detail': 'Ver detalles →'},
+    'fr': {'home_detail': 'Voir le détail →'},
+    'de': {'home_detail': 'Details ansehen →'},
+}
+for _code, _extra in HOME_HINT.items():
+    STRINGS.setdefault(_code, {}).update(_extra)
