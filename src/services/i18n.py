@@ -129,7 +129,7 @@ STRINGS = {
 
         'note_fx': 'Exchange rate {rate} CNY per USD (fixed for demo).',
         'note_duty': 'Duties and taxes are not included; US import charges may apply at delivery.',
-        'note_mock_vision': 'Recognition ran in demo mode because no Qwen API key is configured.',
+        'note_mock_vision': 'Recognition ran in demo mode because no vision API key is configured.',
         'note_vision_fallback': 'The recognition service is unavailable right now \u2014 showing demo results instead.',
 
         'error_title': 'Something went wrong',
@@ -254,7 +254,7 @@ STRINGS = {
 
         'note_fx': '汇率按 1 美元 = {rate} 人民币（演示用固定值）。',
         'note_duty': '不含关税与税费，美国进口可能另有费用。',
-        'note_mock_vision': '当前未配置千问 API Key，识图走的是演示模式。',
+        'note_mock_vision': '当前未配置视觉模型 API Key，识图走的是演示模式。',
         'note_vision_fallback': '识图服务暂时不可用，先展示演示结果。',
 
         'error_title': '出了点问题',

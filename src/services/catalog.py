@@ -218,6 +218,13 @@ def search(detected, limit=20):
     @returns {list} 商品列表
     """
     scenario = (detected or {}).get('scenario') or ''
+    if not scenario:
+        # 真实模型只给 category / 关键词，这里回落到最接近的演示品类，
+        # 让商品图和标题仍然对得上（识别出 sneakers 就展示运动鞋货架）
+        hint = ' '.join([(detected or {}).get('category') or ''] +
+                        list((detected or {}).get('keywords_zh') or []) +
+                        list((detected or {}).get('keywords_en') or []))
+        scenario = scenario_for(hint)
     seed = hashlib.sha1(scenario.encode('utf-8')).hexdigest()[:8] if scenario else ''
 
     if scenario in SCENARIO_PRODUCTS:
