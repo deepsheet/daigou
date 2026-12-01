@@ -436,15 +436,26 @@ a:hover { text-decoration: underline; }
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
 }
-.marquee-zone:hover .rail-track { animation-play-state: paused; }
 
 .deal-card {
+    position: relative;
     display: flex; gap: 12px; width: 328px; margin-right: 16px; padding: 12px;
     background: var(--card); border: 1px solid var(--line); border-radius: 14px;
     color: var(--ink); box-shadow: 0 12px 34px rgba(0, 0, 0, .38);
     transition: border-color .15s, transform .15s;
 }
 .deal-card:hover { border-color: rgba(232, 89, 12, .55); transform: translateY(-2px); text-decoration: none; }
+
+/* 鼠标停住的那一张：脱离轨道运动，其余卡片继续滚 */
+.deal-card.is-pinned {
+    z-index: 6; cursor: grabbing;
+    border-color: rgba(249, 115, 22, .85);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, .62), 0 0 0 1px rgba(249, 115, 22, .35);
+    background: #171b22;
+}
+.deal-card.is-pinned .deal-title { white-space: normal; }
+/* 钉住时每帧都改 transform，别让 transition 拖慢补偿 */
+.deal-card.is-pinned { transition: border-color .15s, box-shadow .15s, background .15s; }
 .deal-thumb {
     width: 64px; height: 64px; flex: 0 0 64px; border-radius: 11px;
     display: flex; align-items: center; justify-content: center; font-size: 28px;
@@ -508,4 +519,94 @@ a:hover { text-decoration: underline; }
     .deal-card { width: 268px; }
     .deal-title { font-size: 13px; }
     .shop-cta { padding: 24px; }
+}
+
+/* ---------- 主题切换按钮 ---------- */
+.theme-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; padding: 0; margin-right: 4px;
+    background: none; border: 1px solid var(--line); border-radius: 999px;
+    color: var(--ink); font-size: 15px; line-height: 1; cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+.theme-toggle:hover { background: var(--primary-soft); border-color: rgba(249, 115, 22, .45); }
+.theme-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ============================================================
+   亮色主题：html[data-theme="light"] 覆盖调色板与硬编码色
+   （深色仍是默认；切换按钮把 data-theme 写到 <html> 上）
+   ============================================================ */
+html[data-theme="light"] {
+    --bg: #f7f7f4;
+    --card: #ffffff;
+    --ink: #1b1f27;
+    --muted: #6f7787;
+    --line: #e7e7e2;
+    --primary: #e8590c;
+    --primary-dark: #c94a05;
+    --primary-soft: #fff3ea;
+    --ok: #0ca678;
+    --warn: #b36b00;
+    --warn-soft: #fff9ec;
+    --danger: #e03131;
+    --input-bg: #ffffff;
+    --shadow: 0 1px 2px rgba(23, 30, 54, .04), 0 8px 24px rgba(23, 30, 54, .06);
+}
+html[data-theme="light"] .topbar { background: rgba(255, 255, 255, .94); }
+html[data-theme="light"] .footer { background: #fff; }
+html[data-theme="light"] .nav.open { background: #fff; box-shadow: 0 16px 24px rgba(23, 30, 54, .08); }
+html[data-theme="light"] .nav-link:hover { background: var(--primary-soft); }
+html[data-theme="light"] .btn:not(.btn-primary):not(.btn-danger) { background: #ecece7; }
+html[data-theme="light"] .btn-primary { background: #e8590c; color: #fff; }
+html[data-theme="light"] .shop-hero-glow { opacity: .55; }
+html[data-theme="light"] .shop-hero .hero-eyebrow {
+    color: #b04a08; border-color: rgba(232, 89, 12, .35); background: rgba(232, 89, 12, .07);
+}
+html[data-theme="light"] .deal-card .price-us s { color: #9aa1ad; }
+html[data-theme="light"] .btn-outline { background: #fff; }
+html[data-theme="light"] .btn-danger { background: #fff0f0; color: #e03131; border-color: #ffd6d6; }
+html[data-theme="light"] .btn-google { background: #fff; }
+html[data-theme="light"] .flash-success { background: #ebfbf5; border-color: #b7ecd9; color: #087f5b; }
+html[data-theme="light"] .flash-error { background: #fff5f5; border-color: #ffd6d6; color: #c92a2a; }
+html[data-theme="light"] .flash-warning { background: var(--warn-soft); border-color: #ffe8b8; color: var(--warn); }
+html[data-theme="light"] .flash-info { background: var(--primary-soft); border-color: #ffdcc4; color: #b04a08; }
+html[data-theme="light"] .pill-ok { background: #ebfbf5; color: #087f5b; }
+html[data-theme="light"] .pill-danger { background: #fff5f5; color: #c92a2a; }
+html[data-theme="light"] .pill-muted { background: #f1f1ec; color: var(--muted); }
+html[data-theme="light"] .pager a,
+html[data-theme="light"] .pager span { background: #fff; }
+html[data-theme="light"] .scan-error { background: #fff5f5; border-color: #ffd6d6; color: #c92a2a; }
+html[data-theme="light"] .platform-taobao { background: #fff1e6; }
+html[data-theme="light"] .platform-pdd { background: #ffe9ea; }
+html[data-theme="light"] .tag.platform-taobao { background: #fff1e6; color: #c2410c; }
+html[data-theme="light"] .tag.platform-pdd { background: #ffe9ea; color: #c92a2a; }
+html[data-theme="light"] .product-card.is-cheapest { border-color: #ffd0b0; }
+html[data-theme="light"] .price-list .price-total dd { color: #c94a05; }
+html[data-theme="light"] .chip { color: #b04a08; }
+
+/* 首页：亮色下的橱窗与文字 */
+html[data-theme="light"] .shop-title,
+html[data-theme="light"] .shop-stats dt,
+html[data-theme="light"] .marquee-head h2,
+html[data-theme="light"] .why-title,
+html[data-theme="light"] .why-card h3,
+html[data-theme="light"] .shop-cta h2 { color: var(--ink); }
+html[data-theme="light"] .shop-search { background: #fff; box-shadow: 0 10px 30px rgba(23, 30, 54, .08); }
+html[data-theme="light"] .quick-chip { background: #fff; }
+html[data-theme="light"] .deal-card { background: #fff; box-shadow: 0 8px 24px rgba(23, 30, 54, .08); }
+html[data-theme="light"] .deal-card:hover { border-color: #ffd0b0; }
+html[data-theme="light"] .deal-card.is-pinned {
+    background: #fff;
+    box-shadow: 0 18px 40px rgba(23, 30, 54, .16), 0 0 0 1px rgba(232, 89, 12, .35);
+}
+html[data-theme="light"] .deal-title { color: var(--ink); }
+html[data-theme="light"] .deal-platform.tb { background: #fff1e6; color: #c2410c; }
+html[data-theme="light"] .deal-platform.pdd { background: #ffe9ea; color: #c92a2a; }
+html[data-theme="light"] .deal-save { color: #087f5b; background: #ebfbf5; }
+html[data-theme="light"] .deal-thumb { background: linear-gradient(140deg, #f1f1ea, #ffffff); }
+html[data-theme="light"] .deal-thumb-pdd { background: linear-gradient(140deg, #fff0f1, #ffffff); }
+html[data-theme="light"] .price-cn b { color: #c2410c; }
+html[data-theme="light"] .shop-cta {
+    background: linear-gradient(120deg, #fff6ee, #ffffff 60%);
+    border-color: #f1e2d4;
 }
