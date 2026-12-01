@@ -1,33 +1,42 @@
 {% extends 'base.html' %}
-{% block title %}注册 · {{ settings.SITE_NAME }}{% endblock %}
+{% block title %}{{ t('register_title') }} · {{ settings.SITE_NAME }}{% endblock %}
 {% block content %}
 <div class="auth-wrap">
     <section class="card">
-        <h1 class="page-title">注册</h1>
-        <p class="page-sub">注册后可以保存识图记录与收藏的商品。</p>
+        <h1 class="page-title">{{ t('register_title') }}</h1>
+        <p class="page-sub">{{ t('register_sub') }}</p>
+        {% if google_enabled %}
+        <div class="oauth-block">
+            <a class="btn btn-google" href="{{ url_for('google_auth.start') }}">
+                <span class="google-mark">G</span>
+                <span>{{ t('google_signin') }}</span>
+            </a>
+            <div class="or-divider"><span>{{ t('google_or') }}</span></div>
+        </div>
+        {% endif %}
         <form method="post" action="{{ url_for('account.register') }}">
             <div class="form-row">
-                <label for="username">登录名</label>
+                <label for="username">{{ t('login_username') }}</label>
                 <input class="input" id="username" name="username" value="{{ form.username }}" required>
-                <div class="hint">3-32 位字母、数字或下划线，登录时使用。</div>
+                <div class="hint">{{ t('register_username_hint') }}</div>
             </div>
             <div class="form-row">
-                <label for="nickname">昵称</label>
+                <label for="nickname">{{ t('register_nickname') }}</label>
                 <input class="input" id="nickname" name="nickname" value="{{ form.nickname }}" maxlength="16" required>
-                <div class="hint">2-16 位中英文、数字、下划线或连字符，不能含空格。</div>
+                <div class="hint">{{ t('register_nickname_hint') }}</div>
             </div>
             <div class="form-row">
-                <label for="password">密码</label>
+                <label for="password">{{ t('login_password') }}</label>
                 <input class="input" id="password" name="password" type="password" required>
-                <div class="hint">至少 {{ settings.MIN_PASSWORD_LEN }} 位。</div>
+                <div class="hint">{{ t('register_password_hint', min=settings.MIN_PASSWORD_LEN) }}</div>
             </div>
             <div class="form-row">
-                <label for="password2">确认密码</label>
+                <label for="password2">{{ t('register_password2') }}</label>
                 <input class="input" id="password2" name="password2" type="password" required>
             </div>
             <div class="form-actions">
-                <button class="btn btn-primary" type="submit">注册</button>
-                <a class="small" href="{{ url_for('account.login') }}">已有账号？去登录</a>
+                <button class="btn btn-primary" type="submit">{{ t('register_submit') }}</button>
+                <a class="small" href="{{ url_for('account.login') }}">{{ t('register_has_account') }}</a>
             </div>
         </form>
     </section>

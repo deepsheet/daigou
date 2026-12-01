@@ -21,7 +21,7 @@ from flask import Flask, jsonify, render_template, request, session
 from src.common import auth, db
 from src.common.utils import fmt_date, fmt_time
 from src.logger import logger
-from src.services import i18n
+from src.services import google_oauth, i18n
 from config import settings
 
 # ============================================================
@@ -94,6 +94,7 @@ def inject_ui_lang():
         'ui_lang': lang,
         't': lambda key, **kwargs: i18n.t(lang, key, **kwargs),
         'other_lang': 'zh' if lang == 'en' else 'en',
+        'google_enabled': google_oauth.is_configured(),
     }
 
 # ============================================================
@@ -115,10 +116,12 @@ def _close_db(exc):
 from src.home import home_bp  # noqa: E402
 from src.account import account_bp  # noqa: E402
 from src.scan import scan_bp  # noqa: E402
+from src.account.google import google_bp  # noqa: E402
 
 app.register_blueprint(home_bp)
 app.register_blueprint(account_bp, url_prefix='/account')
 app.register_blueprint(scan_bp)
+app.register_blueprint(google_bp, url_prefix='/account')
 logger.info('业务模块注册完成')
 
 # ============================================================

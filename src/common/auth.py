@@ -22,7 +22,7 @@ def load_current_user():
     if not uid:
         return
     row = db.query_one(
-        'SELECT id, username, nickname, avatar, role, status, bio, created_at '
+        'SELECT id, username, nickname, avatar, avatar_url, email, provider, role, status, bio, created_at '
         'FROM dg_users WHERE id=%s',
         (uid,),
     )

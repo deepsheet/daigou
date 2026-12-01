@@ -40,13 +40,32 @@ CREATE TABLE IF NOT EXISTS dg_users (
   password_hash VARCHAR(255) NOT NULL DEFAULT '',
   nickname VARCHAR(32) UNIQUE NOT NULL,
   avatar VARCHAR(8) NOT NULL DEFAULT '🙂',
+  avatar_url VARCHAR(255) NOT NULL DEFAULT '',
+  email VARCHAR(120) NULL,
+  provider VARCHAR(16) NOT NULL DEFAULT 'local',
+  provider_uid VARCHAR(64) NULL,
   role ENUM('admin','user') DEFAULT 'user',
   status TINYINT DEFAULT 1,
   bio VARCHAR(200) DEFAULT '',
   created_at DATETIME,
-  updated_at DATETIME
+  updated_at DATETIME,
+  UNIQUE KEY uniq_provider_uid (provider, provider_uid),
+  UNIQUE KEY uniq_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 """
+
+# 老库升级：缺哪列补哪列（幂等，可重复执行）
+COLUMN_MIGRATIONS = [
+    ('avatar_url', "ALTER TABLE dg_users ADD COLUMN avatar_url VARCHAR(255) NOT NULL DEFAULT '' AFTER avatar"),
+    ('email', "ALTER TABLE dg_users ADD COLUMN email VARCHAR(120) NULL AFTER avatar_url"),
+    ('provider', "ALTER TABLE dg_users ADD COLUMN provider VARCHAR(16) NOT NULL DEFAULT 'local' AFTER email"),
+    ('provider_uid', "ALTER TABLE dg_users ADD COLUMN provider_uid VARCHAR(64) NULL AFTER provider"),
+]
+
+INDEX_MIGRATIONS = [
+    ('uniq_provider_uid', "ALTER TABLE dg_users ADD UNIQUE KEY uniq_provider_uid (provider, provider_uid)"),
+    ('uniq_email', "ALTER TABLE dg_users ADD UNIQUE KEY uniq_email (email)"),
+]
 
 
 def connect(with_db=True):
@@ -95,6 +114,48 @@ def create_tables(conn):
     print('[ok] 数据表就绪（%d 张）' % len(statements))
 
 
+def _has_column(cur, column):
+    cur.execute(
+        'SELECT 1 FROM information_schema.COLUMNS '
+        'WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s AND COLUMN_NAME=%s',
+        (DATABASE, 'dg_users', column),
+    )
+    return cur.fetchone() is not None
+
+
+def _has_index(cur, index):
+    cur.execute(
+        'SELECT 1 FROM information_schema.STATISTICS '
+        'WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s AND INDEX_NAME=%s',
+        (DATABASE, 'dg_users', index),
+    )
+    return cur.fetchone() is not None
+
+
+def ensure_schema(conn):
+    """老库升级：Google 登录要用的列与唯一索引，缺哪补哪（幂等）"""
+    added = 0
+    with conn.cursor() as cur:
+        for column, ddl in COLUMN_MIGRATIONS:
+            if _has_column(cur, column):
+                continue
+            cur.execute(ddl)
+            added += 1
+            print('[ok] 补列 dg_users.%s' % column)
+
+        for index, ddl in INDEX_MIGRATIONS:
+            if _has_index(cur, index):
+                continue
+            try:
+                cur.execute(ddl)
+                print('[ok] 补索引 %s' % index)
+            except pymysql.err.OperationalError as exc:
+                # 已有重复数据时唯一索引建不上，提示人工处理（不阻断其它步骤）
+                print('[skip] 索引 %s 未创建：%s' % (index, exc))
+    if not added:
+        print('[skip] 表结构已是最新')
+
+
 def seed(conn):
     admin_password = os.environ.get('DG_ADMIN_PASSWORD', 'admin123456')
     with conn.cursor() as cur:
@@ -130,6 +191,7 @@ def main():
         if args.drop:
             drop_tables(conn)
         create_tables(conn)
+        ensure_schema(conn)
         seed(conn)
     finally:
         conn.close()

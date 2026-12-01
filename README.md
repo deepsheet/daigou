@@ -35,12 +35,15 @@ curl http://127.0.0.1:8004/api/health
 | `config/settings.py` | 应用行为参数（唯一随部署同步的 config 文件，全部支持 `DG_` 环境变量覆盖） |
 | `config/dbconfig.py` | MySQL / Redis 连接信息（**不参与仓库与部署同步**，仓库只提供 `dbconfig.example.py`） |
 | `config/llmconfig.py` | 模型 API Key，后续识图直接取用（**不参与仓库与部署同步**，仓库只提供 `llmconfig.example.py`） |
+| `config/oauthconfig.py` | Google 登录的 client_id / secret（**不参与仓库与部署同步**，仓库只提供 `oauthconfig.example.py`） |
 | `src/web_server.py` | 应用入口：session、请求钩子、蓝图注册、健康检查、错误页 |
 | `src/common/db.py` | pymysql 封装：请求级连接复用、`query_*` / `execute` / `insert` / `transaction` |
 | `src/common/auth.py` | 登录态与权限：`load_current_user` / `@login_required` / `@admin_required` |
 | `src/common/utils.py` | 时间格式化、分页、账号校验、后台任务派发等通用助手 |
 | `src/home/` | 公开首页（产品介绍，暂无业务数据） |
 | `src/account/` | 注册 / 登录 / 登出 |
+| `src/account/google.py` | Google 登录路由（授权跳转、回调、建号/绑定） |
+| `src/scan/` | 拍照识货（上传页 + `/api/scan`） |
 | `src/services/` | 业务服务层空壳，后续识图、商品检索、汇率换算放这里 |
 | `src/templates/` | Jinja2 模板（`base.html` + 首页 + 账号 + 错误页） |
 | `src/static/` | 原生 CSS / JS，无前端构建 |
@@ -124,6 +127,65 @@ LLM_MODELS = {'vision': {
 - 商品与卖家是 mock 数据，不是淘宝/拼多多实时价格；接真实接口需要联盟资质 + 媒体备案。
 - 到手价不含关税/税费，页面已标注；美国 de minimis 规则变化后需要按品类重算。
 - 不做订单、不做支付、不做代下单（平台不开放第三方下单接口，见 README「后续路线」）。
+
+## Google 登录
+
+登录页在配置了 Google OAuth 之后会多出 `Continue with Google` 按钮（没配置时按钮自动隐藏，不影响账号密码登录）。
+
+| 项 | 说明 |
+| --- | --- |
+| 路由 | `GET /account/google` 发起授权；`GET /account/google/callback` 接回调 |
+| 服务层 | `src/services/google_oauth.py`：拼授权地址、换 token、取 userinfo（只用 requests，无额外依赖） |
+| 用户表 | `dg_users` 新增 `email` / `provider` / `provider_uid` / `avatar_url`，`scripts/init_db.py` 会自动补列补索引（幂等） |
+| 认人规则 | 优先按 `(provider, provider_uid)` 找；找不到且邮箱已存在 → 绑定到那个本地账号；否则新建（用户名取邮箱前缀、昵称取 Google 名字，冲突自动加序号） |
+| 安全 | state 随机 + `hmac.compare_digest` 校验、10 分钟过期、只接受 `email_verified` 的账号、可选 `allowed_domains` 白名单 |
+| 第三方信息 | 只存 sub / email / name / picture，不存 token，不写日志里的密钥 |
+
+### 配置步骤
+
+1. Google Cloud Console → 新建项目 → **API 和服务 → OAuth 同意屏幕**：填应用名、支持邮箱，发布状态先选「测试」即可
+2. **凭据 → 创建凭据 → OAuth 客户端 ID → Web 应用**
+3. 「已获授权的重定向 URI」里**精确**填（本地开发）：
+
+   `
+   http://127.0.0.1:8004/account/google/callback
+   `
+
+   线上换成 `https://你的域名/account/google/callback`；差一个字符都会报 `redirect_uri_mismatch`
+4. 把客户端 ID / 密钥填进 `config/oauthconfig.py`（或直接用环境变量）：
+
+   `python
+   GOOGLE_OAUTH = {
+       'client_id': 'xxx.apps.googleusercontent.com',
+       'client_secret': 'GOCSPX-xxx',
+       'redirect_uri': '',          # 留空 = 按请求 host 自动拼
+       'allowed_domains': [],       # 例如 ['yourcompany.com'] 限制企业邮箱
+   }
+   `
+
+   环境变量：`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI`
+
+### 本地联调（不碰真 Google）
+
+仓库带了一个假 IdP：`scripts/dev_fake_google_idp.py`（**只用于开发**，跑在 127.0.0.1:9000）。
+把它和站点一起启动，用环境变量把三处地址指过去即可完整走通登录：
+
+`powershell
+# 终端 1
+python scripts/dev_fake_google_idp.py
+
+# 终端 2
+set GOOGLE_CLIENT_ID=test-client
+set GOOGLE_CLIENT_SECRET=test-secret
+set GOOGLE_REDIRECT_URI=http://127.0.0.1:8004/account/google/callback
+set GOOGLE_AUTH_URL=http://127.0.0.1:9000/authorize
+set GOOGLE_TOKEN_URL=http://127.0.0.1:9000/token
+set GOOGLE_USERINFO_URL=http://127.0.0.1:9000/userinfo
+python src/web_server.py
+`
+
+假 IdP 默认返回 `alice.wong@example.com`，可用 `FAKE_EMAIL` / `FAKE_SUB` / `FAKE_NAME` 覆盖。
+**线上不要设置这几个 `GOOGLE_*_URL`**，默认值就是 Google 官方地址。
 
 ## 已经留好的框架能力
 
