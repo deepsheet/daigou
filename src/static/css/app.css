@@ -412,6 +412,13 @@ html[data-theme="light"] .favorite-thumb { background: #f1f1ea; }
     .favorite-grid { grid-template-columns: 1fr; }
 }
 
+
+/* ---------- 价格提醒 ---------- */
+.price-alert-card { margin-top: 16px; }
+.alert-row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.alert-field { display: flex; flex-direction: column; gap: 5px; min-width: 180px; flex: 1 1 180px; }
+.alert-field .input { width: 100%; }
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 860px) {
     .grid-2, .grid-3 { grid-template-columns: 1fr; }

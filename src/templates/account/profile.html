@@ -11,6 +11,7 @@
         <a class="tab{{ ' is-active' if tab == 'scans' }}" href="{{ url_for('account.profile', tab='scans') }}">{{ t('tab_scans') }}</a>
         <a class="tab{{ ' is-active' if tab == 'orders' }}" href="{{ url_for('account.profile', tab='orders') }}">{{ t('tab_orders') }}</a>
         <a class="tab{{ ' is-active' if tab == 'favorites' }}" href="{{ url_for('account.profile', tab='favorites') }}">{{ t('tab_favorites') }}</a>
+        <a class="tab{{ ' is-active' if tab == 'alerts' }}" href="{{ url_for('account.profile', tab='alerts') }}">{{ t('tab_alerts') }}</a>
     </nav>
 
     {% if tab == 'scans' %}
@@ -53,6 +54,34 @@
         </ul>
         {% else %}
         <p class="empty">{{ t('empty_orders') }}</p>
+        {% endif %}
+
+    {% elif tab == 'alerts' %}
+        {% if price_alerts %}
+        <ul class="account-list">
+            {% for a in price_alerts %}
+            <li class="account-item">
+                <div class="account-item-body">
+                    <strong>{{ (a.snapshot_title or '') }}</strong>
+                    <span class="muted small">
+                        {{ t('alert_target') }} ${{ '%.2f'|format(a.target_usd) }}
+                        · {{ a.created_at.strftime('%Y-%m-%d') if a.created_at else '' }}
+                    </span>
+                </div>
+                <span class="account-item-side">
+                    <span class="pill {{ 'pill-ok' if a.status == 'active' else 'pill-warn' }}">{{ t('alert_status_' + a.status) }}</span>
+                    {% if a.status == 'active' %}
+                    <form method="post" action="{{ url_for('scan.alert_cancel', alert_id=a.id) }}">
+                        <input type="hidden" name="email" value="{{ g.user.email or '' }}">
+                        <button class="btn btn-outline btn-sm" type="submit">{{ t('alert_cancel_btn') }}</button>
+                    </form>
+                    {% endif %}
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty">{{ t('empty_alerts') }}</p>
         {% endif %}
 
     {% else %}

@@ -10,7 +10,7 @@ from src.common import db
 from src.common.auth import login_required, login_user, logout_user
 from src.common.utils import validate_nickname, validate_username
 from src.logger import logger
-from src.services import i18n, library, orders
+from src.services import alerts, i18n, library, orders
 
 
 def _lang():
@@ -28,13 +28,14 @@ def register():
     if g.user:
         return redirect(url_for('home.index'))
 
-    form = {'username': '', 'nickname': ''}
+    form = {'username': '', 'nickname': '', 'email': ''}
     if request.method == 'POST':
         username = (request.form.get('username') or '').strip()
         nickname = (request.form.get('nickname') or '').strip()
+        email = (request.form.get('email') or '').strip().lower()
         password = request.form.get('password') or ''
         password2 = request.form.get('password2') or ''
-        form = {'username': username, 'nickname': nickname}
+        form = {'username': username, 'nickname': nickname, 'email': email}
 
         error = None
         if validate_username(username):
@@ -49,14 +50,18 @@ def register():
             error = _t('flash_username_taken')
         elif db.query_one('SELECT id FROM dg_users WHERE nickname=%s', (nickname,)):
             error = _t('flash_nickname_taken')
+        elif email and not orders.valid_email(email):
+            error = _t('flash_email_bad')
+        elif email and db.query_one('SELECT id FROM dg_users WHERE LOWER(email)=%s', (email,)):
+            error = _t('flash_email_taken')
 
         if error:
             flash(error, 'error')
         else:
             uid = db.insert(
-                'INSERT INTO dg_users (username, password_hash, nickname, avatar, role, status, bio, created_at, updated_at) '
-                "VALUES (%s, %s, %s, %s, 'user', 1, %s, NOW(), NOW())",
-                (username, generate_password_hash(password), nickname, '🙂', ''),
+                'INSERT INTO dg_users (username, password_hash, nickname, email, avatar, role, status, bio, created_at, updated_at) '
+                "VALUES (%s, %s, %s, %s, %s, 'user', 1, %s, NOW(), NOW())",
+                (username, generate_password_hash(password), nickname, email or None, '🙂', ''),
             )
             logger.info('新用户注册 id=%s username=%s', uid, username)
             row = db.query_one('SELECT * FROM dg_users WHERE id=%s', (uid,))
@@ -109,13 +114,14 @@ def logout():
 def profile():
     lang = _lang()
     tab = (request.args.get('tab') or 'scans').strip().lower()
-    if tab not in ('scans', 'orders', 'favorites'):
+    if tab not in ('scans', 'orders', 'favorites', 'alerts'):
         tab = 'scans'
 
     user = g.user
     scans = library.list_scans(user['id']) if tab == 'scans' else []
     user_orders = orders.list_orders(user_id=user['id'], email=user.get('email')) if tab == 'orders' else []
     favorites = library.list_favorites(user['id']) if tab == 'favorites' else []
+    price_alerts = alerts.list_for_email(user.get('email')) if tab == 'alerts' and user.get('email') else []
 
     return render_template(
         'account/profile.html',
@@ -124,6 +130,7 @@ def profile():
         scans=scans,
         orders=user_orders,
         favorites=favorites,
+        price_alerts=price_alerts,
         t=lambda key, **kw: i18n.t(lang, key, **kw),
         status_labels={s: i18n.t(lang, 'status_' + s) for s in orders.ALL_STATUSES},
     )

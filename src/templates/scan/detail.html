@@ -113,6 +113,28 @@
 
         <p class="muted small saved-line">{{ saved }}</p>
     </section>
+
+    <section class="card detail-card price-alert-card">
+        <h2>{{ t('alert_title') }}</h2>
+        <p class="muted small">{{ t('alert_sub') }}</p>
+        <form method="post" action="{{ url_for('scan.alert_create') }}" class="alert-form">
+            <input type="hidden" name="product_id" value="{{ product.id }}">
+            <div class="alert-row">
+                <label class="alert-field">
+                    <span class="muted small">{{ t('alert_email') }}</span>
+                    <input class="input" type="email" name="email" required
+                           value="{{ g.user.email if g.user and g.user.email else '' }}"
+                           placeholder="you@example.com">
+                </label>
+                <label class="alert-field">
+                    <span class="muted small">{{ t('alert_target') }}</span>
+                    <input class="input" type="number" name="target_usd" step="0.01" min="0.01" required
+                           value="{{ '%.2f'|format(total_usd * 0.9) }}">
+                </label>
+                <button class="btn btn-primary" type="submit">{{ t('alert_btn') }}</button>
+            </div>
+        </form>
+    </section>
 </div>
 {% endblock %}
 {% block scripts %}

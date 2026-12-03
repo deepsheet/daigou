@@ -205,6 +205,55 @@ python -m unittest tests.test_sources -v
 ```
 
 覆盖：数据源字段契约、1688 fixture 映射、mock/live/auto 三种模式与降级、去重与排序。
+
+## P1：邮件通知 / 订单自动推进 / 超时提醒 / 价格提醒
+
+### 邮件通知
+
+`src/services/mailer.py` 支持两种后端：
+
+| 后端 | 行为 |
+| --- | --- |
+| `console`（默认） | 不真发信，写成 `.eml` 到 `userdata/emails/YYYYMMDD/`，本地开发/测试用 |
+| `smtp` | 读 `config/mailconfig.py`（已 gitignore）或 `DG_SMTP_*` 环境变量，真实发信 |
+
+已接四种业务邮件（下单确认、状态变更、paid 超时提醒、价格提醒），全部带 HTML 版本与订单/商品链接。
+注册页现在可以填**邮箱（选填）**，用于订单通知和价格提醒。
+
+### 订单自动推进 + 超时提醒
+
+```bash
+python scripts/order_worker.py --dry-run   # 只打印
+python scripts/order_worker.py             # 真执行
+```
+
+| 阈值（config/settings.py，可 DG_ 环境变量覆盖） | 默认 |
+| --- | --- |
+| `DG_AUTO_SOURCING_HOURS` paid → sourcing | 24h |
+| `DG_AUTO_SHIP_HOURS` sourcing → shipped | 72h |
+| `DG_AUTO_DELIVER_HOURS` shipped → delivered | 168h |
+| `DG_PAID_REMINDER_HOURS` paid 超时提醒（只发一次） | 12h |
+
+### 价格提醒
+
+详情页「Price alert」提交邮箱 + 目标价 → 写入 `dg_price_alerts`；账户中心新增「价格提醒」Tab 可查看/取消。
+
+```bash
+python scripts/price_alert_worker.py --dry-run
+python scripts/price_alert_worker.py
+```
+
+定期跑（Windows 计划任务示例）：
+
+```powershell
+schtasks /Create /SC HOURLY /TN "SnapGlobal workers" /TR "D:\跨境电商\daigou\venv\Scripts\python.exe D:\跨境电商\daigou\scripts\order_worker.py && D:\跨境电商\daigou\venv\Scripts\python.exe D:\跨境电商\daigou\scripts\price_alert_worker.py"
+```
+
+### 单测
+
+```bash
+python -m unittest tests.test_sources tests.test_p1 -v
+```
 ## 首页（深色商城风格）
 
 `/` 是一屏深色商城首页，数据来自 `src/services/catalog.py` 的 `marketplace_feed()`：

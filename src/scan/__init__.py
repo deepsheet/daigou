@@ -19,7 +19,8 @@ from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template
 from config import settings
 from src.logger import logger
 from src.common.auth import admin_required, login_required
-from src.services import catalog, fx, i18n, library, orders, product_detail, vision
+from src.common.utils import spawn_background
+from src.services import alerts, catalog, fx, i18n, library, notifications, orders, product_detail, vision
 
 scan_bp = Blueprint('scan', __name__)
 
@@ -294,6 +295,7 @@ def checkout(product_id):
                 access = session.get('order_access') or []
                 access.append(order_no)
                 session['order_access'] = access[-20:]
+                spawn_background(notifications.order_created, order_no)
                 return redirect(url_for('scan.order', order_no=order_no))
 
     return _render(
@@ -371,6 +373,8 @@ def order_status(order_no):
     lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
     target = (request.form.get('status') or '').strip().lower()
     ok, err = orders.set_status(order_no, target)
+    if ok:
+        spawn_background(notifications.order_status_changed, order_no, target)
     if not ok:
         logger.warning('订单状态变更失败 order_no=%s target=%s err=%s', order_no, target, err)
     return redirect(url_for('scan.order', order_no=order_no, lang=lang))
@@ -436,3 +440,58 @@ def product_detail_page(product_id):
         saved=i18n.t(lang, 'detail_saved', amount='$%.2f' % max(0, stats['high'] - stats['current'])),
         months=len(history),
     )
+
+
+# ============================================================
+# 价格提醒（P1）
+# ============================================================
+@scan_bp.route('/alerts', methods=['POST'])
+def alert_create():
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
+    product_id = (request.form.get('product_id') or '').strip()
+    email = (request.form.get('email') or '').strip()
+    product = orders.lookup(product_id)
+    if not product:
+        abort(404)
+
+    try:
+        target = float(request.form.get('target_usd') or 0)
+    except (TypeError, ValueError):
+        target = 0
+
+    if not orders.valid_email(email):
+        flash(i18n.t(lang, 'alert_bad_email'), 'error')
+        return redirect(url_for('scan.product_detail_page', product_id=product_id, lang=lang))
+    if target <= 0:
+        flash(i18n.t(lang, 'alert_bad_price'), 'error')
+        return redirect(url_for('scan.product_detail_page', product_id=product_id, lang=lang))
+
+    alert_id, created = alerts.create_or_update(
+        email, product_id, target, snapshot=product,
+        user_id=(g.get('user') or {}).get('id'),
+    )
+    ids = session.get('alert_ids') or []
+    if alert_id not in ids:
+        ids.append(alert_id)
+    session['alert_ids'] = ids[-30:]
+
+    flash(i18n.t(lang, 'alert_created'), 'success')
+    return redirect(url_for('scan.product_detail_page', product_id=product_id, lang=lang))
+
+
+@scan_bp.route('/alerts/<int:alert_id>/cancel', methods=['POST'])
+def alert_cancel(alert_id):
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
+    email = (request.form.get('email') or '').strip()
+    user = g.get('user')
+    if not email and user:
+        email = user.get('email') or ''
+
+    ok = alerts.cancel(alert_id, email)
+    if not ok and alert_id in (session.get('alert_ids') or []):
+        # 匿名创建的人只有本机会话，允许按会话取消
+        ok = alerts.cancel_by_id(alert_id)
+
+    flash(i18n.t(lang, 'alert_cancelled') if ok else i18n.t(lang, 'alert_bad_email'),
+          'success' if ok else 'error')
+    return redirect(url_for('account.profile', tab='alerts', lang=lang))

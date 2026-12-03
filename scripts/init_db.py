@@ -36,6 +36,7 @@ TABLES = [
     'dg_order_events',
     'dg_scans',
     'dg_favorites',
+    'dg_price_alerts',
 ]
 
 DDL = """
@@ -119,6 +120,20 @@ CREATE TABLE IF NOT EXISTS dg_favorites (
   created_at DATETIME,
   UNIQUE KEY uniq_user_product (user_id, product_id),
   KEY idx_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+CREATE TABLE IF NOT EXISTS dg_price_alerts (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  email VARCHAR(120) NOT NULL,
+  user_id INT UNSIGNED NULL,
+  product_id VARCHAR(32) NOT NULL,
+  target_usd DECIMAL(10,2) NOT NULL,
+  snapshot LONGTEXT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'active',
+  created_at DATETIME,
+  triggered_at DATETIME NULL,
+  KEY idx_status (status),
+  KEY idx_email (email),
+  KEY idx_product (product_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 """
 

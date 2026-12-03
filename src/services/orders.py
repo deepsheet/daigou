@@ -195,7 +195,8 @@ def create_order(product, email, user_id=None, note='', size_label='',
         ),
     )
     add_event(order_no, 'paid', note or 'payment received (demo)')
-    logger.info('订单创建 order_no=%s product=%s total=%s', order_no, product['id'], total_usd)
+    logger.info('订单创建 order_no=%s product=%s total=%s', order_no, product['id'],
+                total_usd if total_usd is not None else (product.get('total_usd') or 0))
     return order_no
 
 

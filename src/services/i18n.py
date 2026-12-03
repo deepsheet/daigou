@@ -804,3 +804,114 @@ P0_STRINGS = {
 
 for _code, _extra in P0_STRINGS.items():
     STRINGS.setdefault(_code, {}).update(_extra)
+
+
+# ============================================================
+# P1：价格提醒
+# ============================================================
+ALERT_STRINGS = {
+    'en': {
+        'alert_title': 'Price alert',
+        'alert_sub': 'We email you when the landed price drops to or below your target.',
+        'alert_email': 'Email',
+        'alert_target': 'Target price (USD)',
+        'alert_btn': 'Notify me',
+        'alert_created': 'Price alert saved. We will email you when the price drops.',
+        'alert_bad_email': 'Please enter a valid email address.',
+        'alert_bad_price': 'Please enter a valid target price.',
+        'alert_cancelled': 'Price alert cancelled.',
+        'alert_status_active': 'Active',
+        'alert_status_triggered': 'Triggered',
+        'alert_status_cancelled': 'Cancelled',
+        'alert_cancel_btn': 'Cancel',
+        'tab_alerts': 'Price alerts',
+        'empty_alerts': 'No price alerts yet.',
+    },
+    'zh': {
+        'alert_title': '价格提醒',
+        'alert_sub': '到手价跌到目标价或以下时，我们发邮件通知你。',
+        'alert_email': '邮箱',
+        'alert_target': '目标价（美元）',
+        'alert_btn': '通知我',
+        'alert_created': '价格提醒已保存，降价后会发邮件通知你。',
+        'alert_bad_email': '请输入有效的邮箱地址。',
+        'alert_bad_price': '请输入有效的目标价。',
+        'alert_cancelled': '价格提醒已取消。',
+        'alert_status_active': '监控中',
+        'alert_status_triggered': '已触发',
+        'alert_status_cancelled': '已取消',
+        'alert_cancel_btn': '取消',
+        'tab_alerts': '价格提醒',
+        'empty_alerts': '还没有价格提醒。',
+    },
+    'es': {
+        'alert_title': 'Alerta de precio',
+        'alert_sub': 'Te avisamos por email cuando el precio final baje a tu objetivo.',
+        'alert_email': 'Email',
+        'alert_target': 'Precio objetivo (USD)',
+        'alert_btn': 'Avisarme',
+        'alert_created': 'Alerta guardada. Te avisaremos cuando baje el precio.',
+        'alert_bad_email': 'Introduce un email válido.',
+        'alert_bad_price': 'Introduce un precio objetivo válido.',
+        'alert_cancelled': 'Alerta de precio cancelada.',
+        'alert_status_active': 'Activa',
+        'alert_status_triggered': 'Disparada',
+        'alert_status_cancelled': 'Cancelada',
+        'alert_cancel_btn': 'Cancelar',
+        'tab_alerts': 'Alertas de precio',
+        'empty_alerts': 'Aún no hay alertas de precio.',
+    },
+    'fr': {
+        'alert_title': 'Alerte de prix',
+        'alert_sub': 'Nous vous écrivons quand le prix final passe sous votre objectif.',
+        'alert_email': 'E-mail',
+        'alert_target': 'Prix cible (USD)',
+        'alert_btn': 'Me prévenir',
+        'alert_created': 'Alerte enregistrée. Nous vous écrirons quand le prix baissera.',
+        'alert_bad_email': 'Saisissez un e-mail valide.',
+        'alert_bad_price': 'Saisissez un prix cible valide.',
+        'alert_cancelled': 'Alerte de prix annulée.',
+        'alert_status_active': 'Active',
+        'alert_status_triggered': 'Déclenchée',
+        'alert_status_cancelled': 'Annulée',
+        'alert_cancel_btn': 'Annuler',
+        'tab_alerts': 'Alertes de prix',
+        'empty_alerts': 'Aucune alerte de prix.',
+    },
+    'de': {
+        'alert_title': 'Preisalarm',
+        'alert_sub': 'Wir schreiben dir, sobald der Endpreis dein Ziel erreicht.',
+        'alert_email': 'E-Mail',
+        'alert_target': 'Zielpreis (USD)',
+        'alert_btn': 'Benachrichtigen',
+        'alert_created': 'Preisalarm gespeichert. Wir melden uns bei einem Preisrückgang.',
+        'alert_bad_email': 'Bitte eine gültige E-Mail-Adresse eingeben.',
+        'alert_bad_price': 'Bitte einen gültigen Zielpreis eingeben.',
+        'alert_cancelled': 'Preisalarm storniert.',
+        'alert_status_active': 'Aktiv',
+        'alert_status_triggered': 'Ausgelöst',
+        'alert_status_cancelled': 'Storniert',
+        'alert_cancel_btn': 'Stornieren',
+        'tab_alerts': 'Preisalarme',
+        'empty_alerts': 'Noch keine Preisalarme.',
+    },
+}
+
+for _code, _extra in ALERT_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)
+
+
+REG_EMAIL_STRINGS = {
+    'en': {'register_email': 'Email (for order updates)', 'register_email_hint': 'Optional. Used for order notifications and price alerts.',
+           'flash_email_bad': 'Please enter a valid email address.', 'flash_email_taken': 'That email is already registered.'},
+    'zh': {'register_email': '邮箱（接收订单通知）', 'register_email_hint': '选填。用于订单通知和价格提醒。',
+           'flash_email_bad': '请输入有效的邮箱地址。', 'flash_email_taken': '这个邮箱已经注册过了。'},
+    'es': {'register_email': 'Email (avisos de pedido)', 'register_email_hint': 'Opcional. Para avisos de pedido y alertas de precio.',
+           'flash_email_bad': 'Introduce un email válido.', 'flash_email_taken': 'Ese email ya está registrado.'},
+    'fr': {'register_email': 'E-mail (suivi de commande)', 'register_email_hint': 'Facultatif. Pour les avis de commande et alertes de prix.',
+           'flash_email_bad': 'Saisissez un e-mail valide.', 'flash_email_taken': 'Cet e-mail est déjà enregistré.'},
+    'de': {'register_email': 'E-Mail (Bestellupdates)', 'register_email_hint': 'Optional. Für Bestellhinweise und Preisalarme.',
+           'flash_email_bad': 'Bitte eine gültige E-Mail-Adresse eingeben.', 'flash_email_taken': 'Diese E-Mail ist bereits registriert.'},
+}
+for _code, _extra in REG_EMAIL_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)

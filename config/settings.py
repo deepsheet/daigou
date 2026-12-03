@@ -74,3 +74,18 @@ CATALOG_MODE = _env_str('DG_CATALOG_MODE', 'auto')
 SOURCE_TIMEOUT = _env_int('DG_SOURCE_TIMEOUT', 3)
 # 真实数据源优先级；新接一个平台时在这里追加名字即可
 LIVE_SOURCES = tuple(x.strip() for x in _env_str('DG_LIVE_SOURCES', 'ali1688').split(',') if x.strip())
+
+
+# ============================================================
+# P1：订单自动推进 / 提醒 / 邮件 / 价格提醒
+# ============================================================
+# 站点对外地址（邮件里的链接用）
+BASE_URL = _env_str('DG_BASE_URL', 'http://127.0.0.1:8004')
+# 邮件后端：console（写文件，默认）/ smtp（读 config/mailconfig.py）
+MAIL_BACKEND = _env_str('DG_MAIL_BACKEND', 'console')
+# 自动推进阈值（小时）
+AUTO_SOURCING_HOURS = _env_int('DG_AUTO_SOURCING_HOURS', 24)
+AUTO_SHIP_HOURS = _env_int('DG_AUTO_SHIP_HOURS', 72)
+AUTO_DELIVER_HOURS = _env_int('DG_AUTO_DELIVER_HOURS', 168)
+# paid 超过这个小时数还没采购，就发一次超时提醒
+PAID_REMINDER_HOURS = _env_int('DG_PAID_REMINDER_HOURS', 12)

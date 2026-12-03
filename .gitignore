@@ -2,6 +2,7 @@
 config/dbconfig.py
 config/llmconfig.py
 config/oauthconfig.py
+config/mailconfig.py
 .env
 
 # 部署脚本：含服务器地址与 SSH 密钥路径，只在本地维护

@@ -26,6 +26,11 @@
                 <div class="hint">{{ t('register_nickname_hint') }}</div>
             </div>
             <div class="form-row">
+                <label for="email">{{ t('register_email') }}</label>
+                <input class="input" id="email" name="email" type="email" value="{{ form.email }}">
+                <div class="hint">{{ t('register_email_hint') }}</div>
+            </div>
+            <div class="form-row">
                 <label for="password">{{ t('login_password') }}</label>
                 <input class="input" id="password" name="password" type="password" required>
                 <div class="hint">{{ t('register_password_hint', min=settings.MIN_PASSWORD_LEN) }}</div>
