@@ -37,6 +37,7 @@ TABLES = [
     'dg_scans',
     'dg_favorites',
     'dg_price_alerts',
+    'dg_addresses',
 ]
 
 DDL = """
@@ -134,6 +135,22 @@ CREATE TABLE IF NOT EXISTS dg_price_alerts (
   KEY idx_status (status),
   KEY idx_email (email),
   KEY idx_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+CREATE TABLE IF NOT EXISTS dg_addresses (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  recipient VARCHAR(60) NOT NULL DEFAULT '',
+  phone VARCHAR(32) NOT NULL DEFAULT '',
+  country VARCHAR(2) NOT NULL DEFAULT 'US',
+  state VARCHAR(60) NOT NULL DEFAULT '',
+  city VARCHAR(60) NOT NULL DEFAULT '',
+  postal VARCHAR(16) NOT NULL DEFAULT '',
+  line1 VARCHAR(120) NOT NULL DEFAULT '',
+  line2 VARCHAR(120) NOT NULL DEFAULT '',
+  is_default TINYINT NOT NULL DEFAULT 0,
+  created_at DATETIME,
+  updated_at DATETIME,
+  KEY idx_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 """
 

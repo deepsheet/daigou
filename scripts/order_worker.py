@@ -21,7 +21,7 @@ Windows 计划任务里可以每天跑一次，或配合 scripts/run_workers.ps1
 import argparse
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
@@ -36,7 +36,7 @@ def hours_since(value, now=None):
     """距离某个时间点过了多少小时；取不到时间返回 0"""
     if not value:
         return 0.0
-    now = now or datetime.now()
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
     try:
         delta = now - value
     except TypeError:
@@ -50,7 +50,7 @@ def decide(order, now=None):
 
     @returns {str|None}
     """
-    now = now or datetime.now()
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
     status = order.get('status')
     reference = order.get('status_updated_at') or order.get('created_at')
     age = hours_since(reference, now)
@@ -66,7 +66,7 @@ def decide(order, now=None):
 
 def needs_reminder(order, now=None):
     """paid 超过提醒阈值、且还没提醒过"""
-    now = now or datetime.now()
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
     if order.get('status') != 'paid':
         return False
     if hours_since(order.get('created_at'), now) < settings.PAID_REMINDER_HOURS:
@@ -88,7 +88,7 @@ def main(argv=None):
     parser.add_argument('--limit', type=int, default=200)
     args = parser.parse_args(argv)
 
-    now = datetime.now()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     rows = db.query_all(
         "SELECT * FROM dg_orders WHERE status IN ('paid','sourcing','shipped') ORDER BY id ASC LIMIT %s",
         (args.limit,),

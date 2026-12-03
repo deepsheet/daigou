@@ -39,6 +39,7 @@ def _connect():
         cursorclass=DictCursor,
         autocommit=True,
         connect_timeout=5,
+        init_command="SET time_zone = '+00:00'",
     )
 
 

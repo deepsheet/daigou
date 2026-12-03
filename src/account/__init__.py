@@ -10,7 +10,7 @@ from src.common import db
 from src.common.auth import login_required, login_user, logout_user
 from src.common.utils import validate_nickname, validate_username
 from src.logger import logger
-from src.services import alerts, i18n, library, orders
+from src.services import addresses, alerts, i18n, library, orders
 
 
 def _lang():
@@ -134,3 +134,95 @@ def profile():
         t=lambda key, **kw: i18n.t(lang, key, **kw),
         status_labels={s: i18n.t(lang, 'status_' + s) for s in orders.ALL_STATUSES},
     )
+
+
+# ============================================================
+# 地址簿（P1）
+# ============================================================
+@account_bp.route('/addresses', methods=['GET', 'POST'])
+@login_required
+def addresses_page():
+    lang = _lang()
+    user_id = g.user['id']
+    error = ''
+    form = {field: '' for field in addresses.FIELDS}
+
+    if request.method == 'POST':
+        action = (request.form.get('action') or 'save').strip()
+        address_id = request.form.get('address_id') or ''
+
+        if action == 'delete' and address_id:
+            addresses.delete(int(address_id), user_id)
+            flash(_t('addr_deleted'), 'success')
+            return redirect(url_for('account.addresses_page'))
+
+        if action == 'default' and address_id:
+            addresses.set_default(int(address_id), user_id)
+            flash(_t('addr_default_set'), 'success')
+            return redirect(url_for('account.addresses_page'))
+
+        data, addr_error = orders.normalize_address(request.form)
+        if addr_error:
+            error = _t('addr_phone_bad' if addr_error == 'phone' else 'addr_required')
+            form = {field: (request.form.get(field) or '').strip() for field in addresses.FIELDS}
+        else:
+            make_default = bool(request.form.get('is_default'))
+            if address_id:
+                addresses.update(int(address_id), user_id, data)
+                if make_default:
+                    addresses.set_default(int(address_id), user_id)
+                flash(_t('addr_saved'), 'success')
+            else:
+                addresses.create(user_id, data, make_default=make_default)
+                flash(_t('addr_saved'), 'success')
+            return redirect(url_for('account.addresses_page'))
+
+    edit_id = (request.args.get('edit') or '').strip()
+    if edit_id and request.method == 'GET':
+        row = addresses.get(int(edit_id), user_id)
+        if row:
+            form = addresses.to_dict(row)
+
+    return render_template(
+        'account/addresses.html',
+        items=addresses.list_for_user(user_id),
+        form=form,
+        edit_id=edit_id,
+        error=error,
+        countries=orders.COUNTRIES,
+        t=lambda key, **kw: i18n.t(lang, key, **kw),
+    )
+
+
+# ============================================================
+# 修改密码（P1）
+# ============================================================
+@account_bp.route('/password', methods=['GET', 'POST'])
+@login_required
+def password():
+    lang = _lang()
+    error = ''
+
+    if request.method == 'POST':
+        current = request.form.get('current') or ''
+        new = request.form.get('new') or ''
+        new2 = request.form.get('new2') or ''
+        row = db.query_one('SELECT * FROM dg_users WHERE id=%s', (g.user['id'],))
+
+        if not row or not check_password_hash(row['password_hash'], current):
+            error = _t('pw_bad_current')
+        elif len(new) < settings.MIN_PASSWORD_LEN:
+            error = _t('flash_pw_short', n=settings.MIN_PASSWORD_LEN)
+        elif new != new2:
+            error = _t('flash_pw_mismatch')
+        elif new == current:
+            error = _t('pw_same')
+        else:
+            db.execute('UPDATE dg_users SET password_hash=%s, updated_at=NOW() WHERE id=%s',
+                       (generate_password_hash(new), g.user['id']))
+            logger.info('用户修改密码 id=%s', g.user['id'])
+            flash(_t('pw_changed'), 'success')
+            return redirect(url_for('account.profile'))
+
+    return render_template('account/password.html', error=error,
+                           t=lambda key, **kw: i18n.t(lang, key, **kw))

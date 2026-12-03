@@ -254,6 +254,27 @@ schtasks /Create /SC HOURLY /TN "SnapGlobal workers" /TR "D:\跨境电商\daigou
 ```bash
 python -m unittest tests.test_sources tests.test_p1 -v
 ```
+
+## P1 追加：地址簿 / 改密码 / UTC 时间
+
+### 地址簿
+
+`/account/addresses`：新增、编辑、删除、设为默认（新表 `dg_addresses`）。
+结账页登录用户会：
+- 自动带出默认地址预填
+- 顶部「Ship to a saved address」可直接选已保存地址（选中后新地址表单自动置灰、跳过校验）
+- 用新地址时勾选「保存到地址簿」即入库
+
+### 修改密码
+
+`/account/password`：校验当前密码、长度、两次一致、新密码不能与旧密码相同。
+
+### 时间统一 UTC
+
+- 数据库连接固定 `SET time_zone='+00:00'`，所有 `NOW()` 都是 UTC
+- 页面用 `utc_iso` 过滤器输出 ISO 时间，前端 `app.js` 按**浏览器本地时区**显示
+- worker 的阈值判断也统一用 UTC
+- 时区显示覆盖：订单时间线、账户中心（订单/识图记录/价格提醒）
 ## 首页（深色商城风格）
 
 `/` 是一屏深色商城首页，数据来自 `src/services/catalog.py` 的 `marketplace_feed()`：

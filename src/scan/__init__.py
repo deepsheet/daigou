@@ -20,7 +20,7 @@ from config import settings
 from src.logger import logger
 from src.common.auth import admin_required, login_required
 from src.common.utils import spawn_background
-from src.services import alerts, catalog, fx, i18n, library, notifications, orders, product_detail, vision
+from src.services import addresses, alerts, catalog, fx, i18n, library, notifications, orders, product_detail, vision
 
 scan_bp = Blueprint('scan', __name__)
 
@@ -271,6 +271,14 @@ def checkout(product_id):
     form['country'] = form['country'] or 'US'
     address = None
 
+    # 登录用户的地址簿：GET 时用默认地址预填，POST 时可直接选已保存地址
+    saved_addresses = addresses.list_for_user(user['id']) if user else []
+    default_addr = addresses.default_for(user['id']) if user else None
+    if request.method == 'GET' and default_addr:
+        for field in orders.ADDRESS_FIELDS:
+            form[field] = default_addr.get(field) or ''
+        form['country'] = form['country'] or 'US'
+
     # 码数：详情页带过来的 size 参与定价，不在码数表里就按第一个码算
     size_label = (request.values.get('size') or '').strip()[:16]
     selected_size, size_variants = product_detail.pick_variant(product, size_label)
@@ -284,10 +292,25 @@ def checkout(product_id):
         if not orders.valid_email(email):
             error = i18n.t(lang, 'checkout_bad_email')
         else:
-            address, addr_error = orders.normalize_address(request.form)
+            address_id = (request.form.get('address_id') or '').strip()
+            saved_row = None
+            if address_id and user:
+                try:
+                    saved_row = addresses.get(int(address_id), user['id'])
+                except (TypeError, ValueError):
+                    saved_row = None
+
+            if saved_row:
+                address = addresses.to_dict(saved_row)
+                addr_error = None
+            else:
+                address, addr_error = orders.normalize_address(request.form)
+
             if addr_error:
                 error = i18n.t(lang, 'addr_phone_bad' if addr_error == 'phone' else 'addr_required')
             else:
+                if not saved_row and user and request.form.get('save_address') and address:
+                    addresses.create(user['id'], address)
                 order_no = orders.create_order(
                     product, email, user_id=(user or {}).get('id'), size_label=size_label,
                     price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd, address=address,
@@ -306,6 +329,7 @@ def checkout(product_id):
         sizes=size_variants, selected_size=selected_size, size_label=size_label,
         price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd,
         form=form, address=address, countries=orders.COUNTRIES,
+        saved_addresses=saved_addresses, default_addr=default_addr,
     )
 
 

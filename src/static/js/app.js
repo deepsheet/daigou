@@ -109,3 +109,28 @@
         });
     })();
 })();
+
+/* ---------- UTC 时间 → 浏览器本地时区 ---------- */
+(function () {
+    function localizeTimes(root) {
+        var nodes = (root || document).querySelectorAll('time.js-time[datetime]');
+        for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i];
+            var date = new Date(node.getAttribute('datetime'));
+            if (isNaN(date.getTime())) continue;
+            try {
+                node.textContent = date.toLocaleString(undefined, {
+                    dateStyle: 'medium', timeStyle: 'short'
+                });
+            } catch (err) {
+                node.textContent = date.toLocaleString();
+            }
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { localizeTimes(document); });
+    } else {
+        localizeTimes(document);
+    }
+    window.dgLocalizeTimes = localizeTimes;
+})();

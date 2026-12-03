@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('addr_book') }} · {{ settings.SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="account-wrap">
+    <header class="account-head">
+        <h1 class="page-title">{{ t('addr_book') }}</h1>
+        <p class="muted small">
+            <a href="{{ url_for('account.profile') }}">{{ t('account_title') }}</a>
+            ·
+            <a href="{{ url_for('account.password') }}">{{ t('account_password_link') }}</a>
+        </p>
+    </header>
+
+    {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+
+    <section class="card">
+        <h2 class="form-section-title">{{ t('addr_saved_list') }}</h2>
+        {% if items %}
+        <ul class="account-list">
+            {% for a in items %}
+            <li class="account-item">
+                <div class="account-item-body">
+                    <strong>
+                        {{ a.recipient }}
+                        {% if a.is_default %}<span class="pill pill-ok">{{ t('addr_default_badge') }}</span>{% endif %}
+                    </strong>
+                    <span class="muted small">
+                        {{ a.line1 }}{% if a.line2 %}, {{ a.line2 }}{% endif %} ·
+                        {{ a.city }}, {{ a.state }} {{ a.postal }} · {{ a.country }} · {{ a.phone }}
+                    </span>
+                </div>
+                <span class="account-item-side">
+                    <div class="addr-actions">
+                        <a class="btn btn-outline btn-sm" href="{{ url_for('account.addresses_page', edit=a.id) }}">{{ t('addr_edit') }}</a>
+                        {% if not a.is_default %}
+                        <form method="post" action="{{ url_for('account.addresses_page') }}">
+                            <input type="hidden" name="action" value="default">
+                            <input type="hidden" name="address_id" value="{{ a.id }}">
+                            <button class="btn btn-outline btn-sm" type="submit">{{ t('addr_make_default') }}</button>
+                        </form>
+                        {% endif %}
+                        <form method="post" action="{{ url_for('account.addresses_page') }}">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="address_id" value="{{ a.id }}">
+                            <button class="btn btn-outline btn-sm" type="submit">{{ t('addr_delete') }}</button>
+                        </form>
+                    </div>
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty">{{ t('addr_none') }}</p>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <h2 class="form-section-title">{{ t('addr_edit') if edit_id else t('addr_add') }}</h2>
+        <form method="post" action="{{ url_for('account.addresses_page') }}">
+            <input type="hidden" name="action" value="save">
+            {% if edit_id %}<input type="hidden" name="address_id" value="{{ edit_id }}">{% endif %}
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="recipient">{{ t('addr_recipient') }}</label>
+                    <input class="input" id="recipient" name="recipient" value="{{ form.recipient }}" required maxlength="60">
+                </div>
+                <div class="form-row">
+                    <label for="phone">{{ t('addr_phone') }}</label>
+                    <input class="input" id="phone" name="phone" value="{{ form.phone }}" required maxlength="32">
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="country">{{ t('addr_country') }}</label>
+                    <select class="select" id="country" name="country">
+                        {% for code, name in countries %}
+                        <option value="{{ code }}" {% if form.country == code %}selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label for="state">{{ t('addr_state') }}</label>
+                    <input class="input" id="state" name="state" value="{{ form.state }}" required maxlength="60">
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="city">{{ t('addr_city') }}</label>
+                    <input class="input" id="city" name="city" value="{{ form.city }}" required maxlength="60">
+                </div>
+                <div class="form-row">
+                    <label for="postal">{{ t('addr_postal') }}</label>
+                    <input class="input" id="postal" name="postal" value="{{ form.postal }}" required maxlength="16">
+                </div>
+            </div>
+            <div class="form-row">
+                <label for="line1">{{ t('addr_line1') }}</label>
+                <input class="input" id="line1" name="line1" value="{{ form.line1 }}" required maxlength="120">
+            </div>
+            <div class="form-row">
+                <label for="line2">{{ t('addr_line2') }}</label>
+                <input class="input" id="line2" name="line2" value="{{ form.line2 }}" maxlength="120">
+            </div>
+            <label class="check-row">
+                <input type="checkbox" name="is_default" value="1"> {{ t('addr_make_default') }}
+            </label>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">{{ t('addr_save_btn') }}</button>
+                <a class="small" href="{{ url_for('account.addresses_page') }}">{{ t('account_title') }}</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

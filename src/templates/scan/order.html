@@ -36,7 +36,7 @@
                 <li>
                     <span class="timeline-dot"></span>
                     <span class="timeline-status">{{ t('status_' + e.status) }}</span>
-                    <span class="timeline-time muted small">{{ e.created_at.strftime('%Y-%m-%d %H:%M') if e.created_at else '' }}</span>
+                    <span class="timeline-time muted small"><time class="js-time" datetime="{{ e.created_at|utc_iso }}">{{ e.created_at.strftime('%Y-%m-%d %H:%M') if e.created_at else '' }} UTC</time></span>
                 </li>
                 {% endfor %}
             </ol>

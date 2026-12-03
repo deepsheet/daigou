@@ -419,6 +419,13 @@ html[data-theme="light"] .favorite-thumb { background: #f1f1ea; }
 .alert-field { display: flex; flex-direction: column; gap: 5px; min-width: 180px; flex: 1 1 180px; }
 .alert-field .input { width: 100%; }
 
+
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin: 10px 0 4px; color: var(--ink); }
+.check-row input { width: 16px; height: 16px; accent-color: var(--primary); }
+#new-address-fields.is-muted { opacity: .45; pointer-events: none; }
+.account-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.addr-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 860px) {
     .grid-2, .grid-3 { grid-template-columns: 1fr; }

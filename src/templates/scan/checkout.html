@@ -31,9 +31,23 @@
             {% if size_label %}<input type="hidden" name="size" value="{{ size_label }}">{% endif %}
 
             <h2 class="form-section-title">{{ t('addr_section') }}</h2>
+            {% if saved_addresses %}
+            <div class="form-row">
+                <label for="address_id">{{ t('addr_saved_choice') }}</label>
+                <select class="select" id="address_id" name="address_id">
+                    <option value="">{{ t('addr_use_new') }}</option>
+                    {% for a in saved_addresses %}
+                    <option value="{{ a.id }}" {% if default_addr and default_addr.id == a.id %}selected{% endif %}>
+                        {{ a.recipient }} · {{ a.line1 }}, {{ a.city }}, {{ a.state }} {{ a.postal }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div id="new-address-fields">
             <div class="form-row">
                 <label for="recipient">{{ t('addr_recipient') }}</label>
-                <input class="input" id="recipient" name="recipient" value="{{ form.recipient }}" required maxlength="60">
+                <input class="input" id="recipient" name="recipient" value="{{ form.recipient }}" required data-required="1" maxlength="60">
             </div>
             <div class="form-grid">
                 <div class="form-row">
@@ -46,22 +60,22 @@
                 </div>
                 <div class="form-row">
                     <label for="state">{{ t('addr_state') }}</label>
-                    <input class="input" id="state" name="state" value="{{ form.state }}" required maxlength="60">
+                    <input class="input" id="state" name="state" value="{{ form.state }}" required data-required="1" maxlength="60">
                 </div>
             </div>
             <div class="form-grid">
                 <div class="form-row">
                     <label for="city">{{ t('addr_city') }}</label>
-                    <input class="input" id="city" name="city" value="{{ form.city }}" required maxlength="60">
+                    <input class="input" id="city" name="city" value="{{ form.city }}" required data-required="1" maxlength="60">
                 </div>
                 <div class="form-row">
                     <label for="postal">{{ t('addr_postal') }}</label>
-                    <input class="input" id="postal" name="postal" value="{{ form.postal }}" required maxlength="16">
+                    <input class="input" id="postal" name="postal" value="{{ form.postal }}" required data-required="1" maxlength="16">
                 </div>
             </div>
             <div class="form-row">
                 <label for="line1">{{ t('addr_line1') }}</label>
-                <input class="input" id="line1" name="line1" value="{{ form.line1 }}" required maxlength="120">
+                <input class="input" id="line1" name="line1" value="{{ form.line1 }}" required data-required="1" maxlength="120">
             </div>
             <div class="form-row">
                 <label for="line2">{{ t('addr_line2') }}</label>
@@ -69,7 +83,13 @@
             </div>
             <div class="form-row">
                 <label for="phone">{{ t('addr_phone') }}</label>
-                <input class="input" id="phone" name="phone" value="{{ form.phone }}" required maxlength="32">
+                <input class="input" id="phone" name="phone" value="{{ form.phone }}" required data-required="1" maxlength="32">
+            </div>
+            {% if g.user %}
+            <label class="check-row">
+                <input type="checkbox" name="save_address" value="1" checked> {{ t('addr_save_this') }}
+            </label>
+            {% endif %}
             </div>
 
             <div class="form-row">
@@ -88,4 +108,25 @@
         <p class="checkout-note">{{ t('checkout_demo_note') }}</p>
     </section>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var select = document.getElementById('address_id');
+    var box = document.getElementById('new-address-fields');
+    if (!select || !box) return;
+    function sync() {
+        var saved = select.value !== '';
+        box.classList.toggle('is-muted', saved);
+        var fields = box.querySelectorAll('input, select');
+        for (var i = 0; i < fields.length; i++) {
+            var el = fields[i];
+            el.disabled = saved;
+            if (el.dataset.required === '1') el.required = !saved;
+        }
+    }
+    select.addEventListener('change', sync);
+    sync();
+})();
+</script>
 {% endblock %}

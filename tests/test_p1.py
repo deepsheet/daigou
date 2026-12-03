@@ -12,7 +12,7 @@ import os
 import sys
 import unittest
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
@@ -85,8 +85,8 @@ class OrderNotifyTest(unittest.TestCase):
 class OrderWorkerTest(unittest.TestCase):
     def _order(self, status, hours_ago):
         return {'status': status,
-                'created_at': datetime.now() - timedelta(hours=hours_ago),
-                'status_updated_at': datetime.now() - timedelta(hours=hours_ago)}
+                'created_at': datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=hours_ago),
+                'status_updated_at': datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=hours_ago)}
 
     def test_decide_transitions(self):
         self.assertEqual(order_worker.decide(self._order('paid', settings.AUTO_SOURCING_HOURS + 1)), 'sourcing')
@@ -96,10 +96,10 @@ class OrderWorkerTest(unittest.TestCase):
         self.assertIsNone(order_worker.decide(self._order('delivered', 999)))
 
     def test_needs_reminder(self):
-        fresh = {'status': 'paid', 'created_at': datetime.now() - timedelta(hours=1),
+        fresh = {'status': 'paid', 'created_at': datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=1),
                  'status_updated_at': None, 'order_no': 'SGFAKE000001'}
         old = {'status': 'paid',
-               'created_at': datetime.now() - timedelta(hours=settings.PAID_REMINDER_HOURS + 1),
+               'created_at': datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=settings.PAID_REMINDER_HOURS + 1),
                'status_updated_at': None, 'order_no': 'SGFAKE000001'}
         self.assertFalse(order_worker.needs_reminder(fresh))
         self.assertTrue(order_worker.needs_reminder(old))

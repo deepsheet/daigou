@@ -5,6 +5,10 @@
     <header class="account-head">
         <h1 class="page-title">{{ t('account_title') }}</h1>
         <p class="muted small">{{ g.user.nickname }} · {{ g.user.email or g.user.username }}</p>
+        <div class="account-links">
+            <a class="btn btn-outline btn-sm" href="{{ url_for('account.addresses_page') }}">{{ t('addr_book') }}</a>
+            <a class="btn btn-outline btn-sm" href="{{ url_for('account.password') }}">{{ t('account_password_link') }}</a>
+        </div>
     </header>
 
     <nav class="tabs" aria-label="{{ t('account_title') }}">
@@ -24,7 +28,7 @@
                 </span>
                 <div class="account-item-body">
                     <strong>{{ item.title }}</strong>
-                    <span class="muted small">{{ item.count }} items · {{ item.mode }} · {{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else '' }}</span>
+                    <span class="muted small">{{ item.count }} items · {{ item.mode }} · <time class="js-time" datetime="{{ item.created_at|utc_iso }}">{{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else '' }} UTC</time></span>
                 </div>
             </li>
             {% endfor %}
@@ -41,7 +45,7 @@
                 <div class="account-item-body">
                     <strong><a href="{{ url_for('scan.order', order_no=o.order_no) }}">{{ o.title }}</a></strong>
                     <span class="muted small">
-                        {{ o.order_no }} · {{ o.created_at.strftime('%Y-%m-%d') if o.created_at else '' }}
+                        {{ o.order_no }} · <time class="js-time" datetime="{{ o.created_at|utc_iso }}">{{ o.created_at.strftime('%Y-%m-%d') if o.created_at else '' }} UTC</time>
                         {% if o.size_label %} · {{ t('detail_size') }} {{ o.size_label }}{% endif %}
                     </span>
                 </div>
@@ -65,7 +69,7 @@
                     <strong>{{ (a.snapshot_title or '') }}</strong>
                     <span class="muted small">
                         {{ t('alert_target') }} ${{ '%.2f'|format(a.target_usd) }}
-                        · {{ a.created_at.strftime('%Y-%m-%d') if a.created_at else '' }}
+                        · <time class="js-time" datetime="{{ a.created_at|utc_iso }}">{{ a.created_at.strftime('%Y-%m-%d') if a.created_at else '' }} UTC</time>
                     </span>
                 </div>
                 <span class="account-item-side">

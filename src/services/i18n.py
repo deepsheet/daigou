@@ -926,3 +926,74 @@ ORDER_DISPLAY_STRINGS = {
 }
 for _code, _extra in ORDER_DISPLAY_STRINGS.items():
     STRINGS.setdefault(_code, {}).update(_extra)
+
+
+ADDR_PW_STRINGS = {
+    'en': {
+        'addr_book': 'Address book', 'addr_add': 'Add address', 'addr_edit': 'Edit',
+        'addr_delete': 'Delete', 'addr_make_default': 'Set as default', 'addr_default_badge': 'Default',
+        'addr_save_btn': 'Save address', 'addr_saved': 'Address saved.', 'addr_deleted': 'Address deleted.',
+        'addr_default_set': 'Default address updated.', 'addr_none': 'No saved addresses yet.',
+        'addr_new': 'New address', 'addr_saved_list': 'Saved addresses', 'addr_use_new': 'Use a new address',
+        'addr_save_this': 'Save this address to my address book',
+        'addr_saved_choice': 'Ship to a saved address',
+        'pw_title': 'Change password', 'pw_current': 'Current password', 'pw_new': 'New password',
+        'pw_new2': 'Confirm new password', 'pw_submit': 'Update password',
+        'pw_bad_current': 'Current password is incorrect.', 'pw_same': 'New password must be different.',
+        'pw_changed': 'Password updated.', 'account_password_link': 'Change password',
+    },
+    'zh': {
+        'addr_book': '地址簿', 'addr_add': '新增地址', 'addr_edit': '编辑',
+        'addr_delete': '删除', 'addr_make_default': '设为默认', 'addr_default_badge': '默认',
+        'addr_save_btn': '保存地址', 'addr_saved': '地址已保存。', 'addr_deleted': '地址已删除。',
+        'addr_default_set': '默认地址已更新。', 'addr_none': '还没有保存的地址。',
+        'addr_new': '新地址', 'addr_saved_list': '已保存地址', 'addr_use_new': '使用新地址',
+        'addr_save_this': '保存到我的地址簿',
+        'addr_saved_choice': '使用已保存的地址',
+        'pw_title': '修改密码', 'pw_current': '当前密码', 'pw_new': '新密码',
+        'pw_new2': '确认新密码', 'pw_submit': '更新密码',
+        'pw_bad_current': '当前密码不正确。', 'pw_same': '新密码不能和当前密码相同。',
+        'pw_changed': '密码已更新。', 'account_password_link': '修改密码',
+    },
+    'es': {
+        'addr_book': 'Libreta de direcciones', 'addr_add': 'Añadir dirección', 'addr_edit': 'Editar',
+        'addr_delete': 'Eliminar', 'addr_make_default': 'Usar por defecto', 'addr_default_badge': 'Predeterminada',
+        'addr_save_btn': 'Guardar dirección', 'addr_saved': 'Dirección guardada.', 'addr_deleted': 'Dirección eliminada.',
+        'addr_default_set': 'Dirección predeterminada actualizada.', 'addr_none': 'Aún no hay direcciones.',
+        'addr_new': 'Nueva dirección', 'addr_saved_list': 'Direcciones guardadas', 'addr_use_new': 'Usar una dirección nueva',
+        'addr_save_this': 'Guardar esta dirección en mi libreta',
+        'addr_saved_choice': 'Enviar a una dirección guardada',
+        'pw_title': 'Cambiar contraseña', 'pw_current': 'Contraseña actual', 'pw_new': 'Nueva contraseña',
+        'pw_new2': 'Confirmar nueva contraseña', 'pw_submit': 'Actualizar contraseña',
+        'pw_bad_current': 'La contraseña actual no es correcta.', 'pw_same': 'La nueva debe ser distinta.',
+        'pw_changed': 'Contraseña actualizada.', 'account_password_link': 'Cambiar contraseña',
+    },
+    'fr': {
+        'addr_book': 'Carnet d’adresses', 'addr_add': 'Ajouter une adresse', 'addr_edit': 'Modifier',
+        'addr_delete': 'Supprimer', 'addr_make_default': 'Par défaut', 'addr_default_badge': 'Par défaut',
+        'addr_save_btn': 'Enregistrer l’adresse', 'addr_saved': 'Adresse enregistrée.', 'addr_deleted': 'Adresse supprimée.',
+        'addr_default_set': 'Adresse par défaut mise à jour.', 'addr_none': 'Aucune adresse enregistrée.',
+        'addr_new': 'Nouvelle adresse', 'addr_saved_list': 'Adresses enregistrées', 'addr_use_new': 'Utiliser une nouvelle adresse',
+        'addr_save_this': 'Enregistrer dans mon carnet d’adresses',
+        'addr_saved_choice': 'Livrer à une adresse enregistrée',
+        'pw_title': 'Changer le mot de passe', 'pw_current': 'Mot de passe actuel', 'pw_new': 'Nouveau mot de passe',
+        'pw_new2': 'Confirmer le nouveau mot de passe', 'pw_submit': 'Mettre à jour',
+        'pw_bad_current': 'Mot de passe actuel incorrect.', 'pw_same': 'Le nouveau doit être différent.',
+        'pw_changed': 'Mot de passe mis à jour.', 'account_password_link': 'Changer le mot de passe',
+    },
+    'de': {
+        'addr_book': 'Adressbuch', 'addr_add': 'Adresse hinzufügen', 'addr_edit': 'Bearbeiten',
+        'addr_delete': 'Löschen', 'addr_make_default': 'Als Standard', 'addr_default_badge': 'Standard',
+        'addr_save_btn': 'Adresse speichern', 'addr_saved': 'Adresse gespeichert.', 'addr_deleted': 'Adresse gelöscht.',
+        'addr_default_set': 'Standardadresse aktualisiert.', 'addr_none': 'Noch keine gespeicherten Adressen.',
+        'addr_new': 'Neue Adresse', 'addr_saved_list': 'Gespeicherte Adressen', 'addr_use_new': 'Neue Adresse verwenden',
+        'addr_save_this': 'Diese Adresse im Adressbuch speichern',
+        'addr_saved_choice': 'An gespeicherte Adresse liefern',
+        'pw_title': 'Passwort ändern', 'pw_current': 'Aktuelles Passwort', 'pw_new': 'Neues Passwort',
+        'pw_new2': 'Neues Passwort bestätigen', 'pw_submit': 'Passwort aktualisieren',
+        'pw_bad_current': 'Aktuelles Passwort ist falsch.', 'pw_same': 'Neues Passwort muss anders sein.',
+        'pw_changed': 'Passwort aktualisiert.', 'account_password_link': 'Passwort ändern',
+    },
+}
+for _code, _extra in ADDR_PW_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)

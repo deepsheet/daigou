@@ -9,6 +9,7 @@ SnapGlobal Web 服务器入口
 """
 
 import os
+from datetime import datetime, timezone
 import secrets
 import sys
 
@@ -134,6 +135,16 @@ from src.account.google import google_bp  # noqa: E402
 
 app.register_blueprint(home_bp)
 app.register_blueprint(account_bp, url_prefix='/account')
+@app.template_filter('utc_iso')
+def utc_iso(value):
+    """把数据库里的 UTC 时间渲染成 ISO8601，供前端按浏览器时区显示"""
+    if not value:
+        return ''
+    if getattr(value, 'tzinfo', None) is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
 app.register_blueprint(scan_bp)
 app.register_blueprint(legal_bp)
 app.register_blueprint(google_bp, url_prefix='/account')
