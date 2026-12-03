@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} · {{ site }}{% endblock %}
+{% block content %}
+<article class="legal-wrap">
+    <h1>{{ page_title }}</h1>
+    <p class="muted small">Last updated: {{ updated }} · This is a demo deployment of {{ site }}.</p>
+
+    <h2>The service</h2>
+    <p>
+        {{ site }} helps you identify a product from a photo and compare an estimated landed price in USD with
+        what you would pay locally. Prices, sellers and availability shown here are <strong>sample data</strong>
+        for demonstration unless explicitly marked as live.
+    </p>
+
+    <h2>Accounts</h2>
+    <p>
+        You are responsible for keeping your login credentials safe. You may sign in with an email/password pair
+        or with Google. Accounts that abuse the service may be suspended.
+    </p>
+
+    <h2>Orders and payment</h2>
+    <p>
+        Checkout in this deployment is a demonstration: orders are recorded and marked as paid, but
+        <strong>no money is collected</strong> and no goods are shipped. When a real payment provider is
+        connected, prices, taxes, shipping and refund terms will be shown before you confirm payment.
+    </p>
+
+    <h2>Price estimates</h2>
+    <p>
+        Landed prices are estimates that include an international shipping estimate and a fixed demo exchange
+        rate. Duties and local taxes are not included. Estimates are not offers and may change.
+    </p>
+
+    <h2>Acceptable use</h2>
+    <p>
+        Do not upload unlawful content, attempt to break the service, or use it to harass others. We may remove
+        content and suspend access for abuse.
+    </p>
+
+    <h2>Limitation of liability</h2>
+    <p>
+        The service is provided “as is” for demonstration purposes, without warranties of accuracy or
+        availability, to the extent permitted by law.
+    </p>
+
+    <h2>Changes</h2>
+    <p>We may update these terms; the date at the top shows the latest revision.</p>
+</article>
+{% endblock %}

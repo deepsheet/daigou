@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} · {{ site }}{% endblock %}
+{% block content %}
+<article class="legal-wrap">
+    <h1>{{ page_title }}</h1>
+    <p class="muted small">Last updated: {{ updated }} · This is a demo deployment of {{ site }}.</p>
+
+    <h2>What we collect</h2>
+    <ul>
+        <li><strong>Account</strong>: the email address and password you register with (or the email returned by Google sign-in). Passwords are stored only as salted hashes.</li>
+        <li><strong>Orders</strong>: the recipient name, phone number, shipping address, the item and size you selected, and the amount shown at checkout.</li>
+        <li><strong>Photos</strong>: images you upload for product recognition.</li>
+    </ul>
+
+    <h2>How we use photos</h2>
+    <p>
+        Uploaded photos are used <strong>only to recognise the product</strong> in your picture. They are stored on
+        our own server for debugging, are <strong>not published</strong>, and are not shown to other users.
+        Recognition is performed by a third-party vision model provider; the image is sent to that provider for
+        that single request only.
+    </p>
+
+    <h2>Payments</h2>
+    <p>
+        This deployment is a demonstration: <strong>no real payment is processed</strong> and no card data is
+        collected or stored. If a real payment provider is connected later, card data will be handled by that
+        provider and never stored on our servers.
+    </p>
+
+    <h2>Cookies and local storage</h2>
+    <p>
+        We use a session cookie to keep you signed in, a language cookie to remember your interface language, and
+        browser local storage to remember your light/dark theme choice. See the
+        <a href="{{ url_for('legal.cookies') }}">Cookie Notice</a> for details.
+    </p>
+
+    <h2>Your rights</h2>
+    <p>
+        You can ask us to export or delete your account data by writing to the address below. Order records may be
+        kept where required for accounting or fraud prevention.
+    </p>
+
+    <h2>Contact</h2>
+    <p>For privacy requests, contact the operator of this deployment.</p>
+</article>
+{% endblock %}

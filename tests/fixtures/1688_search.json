@@ -1,0 +1,42 @@
+{
+  "result": {
+    "page": 1,
+    "pageSize": 3,
+    "total": 3,
+    "data": [
+      {
+        "offerId": "612345678901",
+        "subject": "厂家直销 厚底小白鞋 女款 学生百搭帆布鞋",
+        "price": "29.90",
+        "beginAmount": 2,
+        "sellerNick": "莆田共赢鞋厂",
+        "imageUrl": "https://cbu01.alicdn.com/img/ibank/2026/sneaker-a.jpg",
+        "shippingFee": "22.00",
+        "saleInfo": {"amountOnSale": 5000, "saleQuantity": 12000},
+        "evaluation": {"starLevel": "4.7"}
+      },
+      {
+        "offerId": "612345678902",
+        "subject": "跨境专供 真皮板鞋 头层牛皮 低帮",
+        "price": "89.00",
+        "beginAmount": 1,
+        "sellerNick": "质感鞋业",
+        "imageUrl": "https://cbu01.alicdn.com/img/ibank/2026/sneaker-b.jpg",
+        "shippingFee": "20.00",
+        "saleInfo": {"amountOnSale": 800, "saleQuantity": 2100},
+        "evaluation": {"starLevel": "4.8"}
+      },
+      {
+        "offerId": "612345678903",
+        "subject": "帆布托特包 大容量 定制印刷",
+        "price": "19.90",
+        "beginAmount": 5,
+        "sellerNick": "布艺源头工厂",
+        "imageUrl": "https://cbu01.alicdn.com/img/ibank/2026/tote-a.jpg",
+        "shippingFee": "18.00",
+        "saleInfo": {"amountOnSale": 20000, "saleQuantity": 56000},
+        "evaluation": {"starLevel": "4.5"}
+      }
+    ]
+  }
+}

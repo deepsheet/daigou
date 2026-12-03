@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} · {{ site }}{% endblock %}
+{% block content %}
+<article class="legal-wrap">
+    <h1>{{ page_title }}</h1>
+    <p class="muted small">Last updated: {{ updated }} · This is a demo deployment of {{ site }}.</p>
+
+    <h2>Shipping</h2>
+    <p>
+        Items are sourced from Chinese marketplaces and shipped internationally. In this demo the estimated
+        delivery window is <strong>7–14 days</strong> after sourcing, and the landed price shown at checkout
+        includes an international shipping estimate.
+    </p>
+    <p>
+        Duties and local taxes are <strong>not included</strong>. Depending on your country, the carrier may
+        collect import charges on delivery.
+    </p>
+
+    <h2>Order status</h2>
+    <ul>
+        <li><strong>Paid</strong> — the order is recorded.</li>
+        <li><strong>Sourcing</strong> — we are obtaining the item from the supplier.</li>
+        <li><strong>Shipped</strong> — the parcel is on its way.</li>
+        <li><strong>Delivered</strong> — the parcel has been delivered.</li>
+    </ul>
+
+    <h2>Returns</h2>
+    <p>
+        For this demo, returns are accepted within <strong>14 days</strong> of delivery for unused items in their
+        original packaging. Size exchanges are free where stock allows.
+    </p>
+
+    <h2>Refunds</h2>
+    <p>
+        Once a return is received and checked, a refund is issued to the original payment method. Since this
+        deployment does not process real payments, refunds are simulated as well.
+    </p>
+
+    <h2>Questions</h2>
+    <p>Contact the operator of this deployment for anything related to a specific order.</p>
+</article>
+{% endblock %}

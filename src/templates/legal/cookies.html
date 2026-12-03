@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} · {{ site }}{% endblock %}
+{% block content %}
+<article class="legal-wrap">
+    <h1>{{ page_title }}</h1>
+    <p class="muted small">Last updated: {{ updated }} · This is a demo deployment of {{ site }}.</p>
+
+    <p>We keep cookies and local storage to a minimum. There is no advertising or third-party tracking.</p>
+
+    <table class="table">
+        <thead>
+            <tr><th>Name</th><th>Type</th><th>Purpose</th><th>Lifetime</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>session</code></td>
+                <td>Cookie (necessary)</td>
+                <td>Keeps you signed in and stores your order access verification.</td>
+                <td>7 days</td>
+            </tr>
+            <tr>
+                <td><code>lang</code></td>
+                <td>Cookie (preference)</td>
+                <td>Remembers your interface language.</td>
+                <td>180 days</td>
+            </tr>
+            <tr>
+                <td><code>snapglobal-theme</code></td>
+                <td>localStorage (preference)</td>
+                <td>Remembers light / dark theme.</td>
+                <td>Until cleared</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>Managing cookies</h2>
+    <p>
+        You can clear cookies and local storage in your browser settings at any time. Clearing the session cookie
+        signs you out; clearing the language cookie resets the interface to English.
+    </p>
+</article>
+{% endblock %}

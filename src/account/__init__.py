@@ -7,10 +7,10 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from config import settings
 from src.common import db
-from src.common.auth import login_user, logout_user
+from src.common.auth import login_required, login_user, logout_user
 from src.common.utils import validate_nickname, validate_username
 from src.logger import logger
-from src.services import i18n
+from src.services import i18n, library, orders
 
 
 def _lang():
@@ -99,3 +99,31 @@ def logout():
     logout_user()
     flash(_t('flash_logged_out'), 'info')
     return redirect(url_for('home.index'))
+
+
+# ============================================================
+# 账户中心：识图记录 / 我的订单 / 收藏
+# ============================================================
+@account_bp.route('/')
+@login_required
+def profile():
+    lang = _lang()
+    tab = (request.args.get('tab') or 'scans').strip().lower()
+    if tab not in ('scans', 'orders', 'favorites'):
+        tab = 'scans'
+
+    user = g.user
+    scans = library.list_scans(user['id']) if tab == 'scans' else []
+    user_orders = orders.list_orders(user_id=user['id'], email=user.get('email')) if tab == 'orders' else []
+    favorites = library.list_favorites(user['id']) if tab == 'favorites' else []
+
+    return render_template(
+        'account/profile.html',
+        lang=lang,
+        tab=tab,
+        scans=scans,
+        orders=user_orders,
+        favorites=favorites,
+        t=lambda key, **kw: i18n.t(lang, key, **kw),
+        status_labels={s: i18n.t(lang, 'status_' + s) for s in orders.ALL_STATUSES},
+    )

@@ -29,12 +29,56 @@
 
         <form method="post" action="{{ url_for('scan.checkout', product_id=product.id) }}">
             {% if size_label %}<input type="hidden" name="size" value="{{ size_label }}">{% endif %}
+
+            <h2 class="form-section-title">{{ t('addr_section') }}</h2>
+            <div class="form-row">
+                <label for="recipient">{{ t('addr_recipient') }}</label>
+                <input class="input" id="recipient" name="recipient" value="{{ form.recipient }}" required maxlength="60">
+            </div>
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="country">{{ t('addr_country') }}</label>
+                    <select class="select" id="country" name="country">
+                        {% for code, name in countries %}
+                        <option value="{{ code }}" {% if form.country == code %}selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label for="state">{{ t('addr_state') }}</label>
+                    <input class="input" id="state" name="state" value="{{ form.state }}" required maxlength="60">
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="city">{{ t('addr_city') }}</label>
+                    <input class="input" id="city" name="city" value="{{ form.city }}" required maxlength="60">
+                </div>
+                <div class="form-row">
+                    <label for="postal">{{ t('addr_postal') }}</label>
+                    <input class="input" id="postal" name="postal" value="{{ form.postal }}" required maxlength="16">
+                </div>
+            </div>
+            <div class="form-row">
+                <label for="line1">{{ t('addr_line1') }}</label>
+                <input class="input" id="line1" name="line1" value="{{ form.line1 }}" required maxlength="120">
+            </div>
+            <div class="form-row">
+                <label for="line2">{{ t('addr_line2') }}</label>
+                <input class="input" id="line2" name="line2" value="{{ form.line2 }}" maxlength="120">
+            </div>
+            <div class="form-row">
+                <label for="phone">{{ t('addr_phone') }}</label>
+                <input class="input" id="phone" name="phone" value="{{ form.phone }}" required maxlength="32">
+            </div>
+
             <div class="form-row">
                 <label for="email">{{ t('checkout_email') }}</label>
                 <input class="input" id="email" name="email" type="email" value="{{ email }}"
                        placeholder="you@example.com" required>
                 <div class="hint">{{ t('checkout_email_hint') }}</div>
             </div>
+
             <div class="form-actions">
                 <button class="btn btn-primary" type="submit">{{ t('checkout_btn', total=total) }}</button>
                 <a class="small" href="{{ url_for('home.index') }}">{{ t('checkout_back') }}</a>

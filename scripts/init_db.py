@@ -33,6 +33,9 @@ TABLES = [
     'dg_users',
     'dg_products',
     'dg_orders',
+    'dg_order_events',
+    'dg_scans',
+    'dg_favorites',
 ]
 
 DDL = """
@@ -60,6 +63,7 @@ CREATE TABLE IF NOT EXISTS dg_orders (
   order_no VARCHAR(32) UNIQUE NOT NULL,
   user_id INT UNSIGNED NULL,
   email VARCHAR(120) NOT NULL DEFAULT '',
+  address LONGTEXT NULL,
   product_id VARCHAR(32) NOT NULL,
   title VARCHAR(255) NOT NULL,
   platform VARCHAR(16) NOT NULL DEFAULT '',
@@ -68,7 +72,8 @@ CREATE TABLE IF NOT EXISTS dg_orders (
   ship_usd DECIMAL(10,2) NOT NULL DEFAULT 0,
   total_usd DECIMAL(10,2) NOT NULL DEFAULT 0,
   size_label VARCHAR(16) NOT NULL DEFAULT '',
-  status VARCHAR(16) NOT NULL DEFAULT 'pending',
+  status VARCHAR(16) NOT NULL DEFAULT 'paid',
+  status_updated_at DATETIME NULL,
   note VARCHAR(255) NOT NULL DEFAULT '',
   created_at DATETIME,
   paid_at DATETIME NULL,
@@ -83,6 +88,38 @@ CREATE TABLE IF NOT EXISTS dg_products (
   created_at DATETIME,
   updated_at DATETIME
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+CREATE TABLE IF NOT EXISTS dg_order_events (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  order_no VARCHAR(32) NOT NULL,
+  status VARCHAR(16) NOT NULL,
+  note VARCHAR(255) NOT NULL DEFAULT '',
+  created_at DATETIME,
+  KEY idx_order (order_no),
+  KEY idx_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+
+CREATE TABLE IF NOT EXISTS dg_scans (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  scan_id VARCHAR(32) UNIQUE NOT NULL,
+  user_id INT UNSIGNED NULL,
+  mode VARCHAR(24) NOT NULL DEFAULT 'mock',
+  detected LONGTEXT NULL,
+  products LONGTEXT NULL,
+  image VARCHAR(255) NOT NULL DEFAULT '',
+  created_at DATETIME,
+  KEY idx_user (user_id),
+  KEY idx_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+
+CREATE TABLE IF NOT EXISTS dg_favorites (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  product_id VARCHAR(32) NOT NULL,
+  snapshot LONGTEXT NULL,
+  created_at DATETIME,
+  UNIQUE KEY uniq_user_product (user_id, product_id),
+  KEY idx_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 """
 
 # 老库升级：缺哪列补哪列（幂等，可重复执行）
@@ -96,6 +133,10 @@ COLUMN_MIGRATIONS = [
 ORDER_MIGRATIONS = [
     ('dg_orders', 'size_label',
      "ALTER TABLE dg_orders ADD COLUMN size_label VARCHAR(16) NOT NULL DEFAULT '' AFTER total_usd"),
+    ('dg_orders', 'address',
+     "ALTER TABLE dg_orders ADD COLUMN address LONGTEXT NULL AFTER email"),
+    ('dg_orders', 'status_updated_at',
+     "ALTER TABLE dg_orders ADD COLUMN status_updated_at DATETIME NULL AFTER status"),
 ]
 
 INDEX_MIGRATIONS = [

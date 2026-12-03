@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('order_lookup_title') }} · {{ settings.SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="checkout-wrap">
+    <section class="card">
+        <h1 class="page-title">{{ t('order_lookup_title') }}</h1>
+        <p class="page-sub">{{ t('order_lookup_sub') }}</p>
+
+        {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+
+        <form method="post" action="{{ url_for('scan.order_lookup') }}">
+            <div class="form-row">
+                <label for="order_no">{{ t('order_lookup_no') }}</label>
+                <input class="input mono" id="order_no" name="order_no" value="{{ order_no }}"
+                       placeholder="SG261202ABC123" required maxlength="32" autocomplete="off">
+                <div class="hint">{{ t('order_lookup_hint') }}</div>
+            </div>
+            <div class="form-row">
+                <label for="email">{{ t('order_lookup_email') }}</label>
+                <input class="input" id="email" name="email" type="email" value="{{ email }}"
+                       placeholder="you@example.com" required>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">{{ t('order_lookup_btn') }}</button>
+                <a class="small" href="{{ url_for('home.index') }}">{{ t('order_back') }}</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

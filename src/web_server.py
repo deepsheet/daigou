@@ -129,11 +129,13 @@ def _close_db(exc):
 from src.home import home_bp  # noqa: E402
 from src.account import account_bp  # noqa: E402
 from src.scan import scan_bp  # noqa: E402
+from src.legal import legal_bp  # noqa: E402
 from src.account.google import google_bp  # noqa: E402
 
 app.register_blueprint(home_bp)
 app.register_blueprint(account_bp, url_prefix='/account')
 app.register_blueprint(scan_bp)
+app.register_blueprint(legal_bp)
 app.register_blueprint(google_bp, url_prefix='/account')
 logger.info('业务模块注册完成')
 

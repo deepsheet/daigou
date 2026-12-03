@@ -14,11 +14,12 @@ import time
 import uuid
 from datetime import datetime
 
-from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 
 from config import settings
 from src.logger import logger
-from src.services import catalog, fx, i18n, orders, product_detail, vision
+from src.common.auth import admin_required, login_required
+from src.services import catalog, fx, i18n, library, orders, product_detail, vision
 
 scan_bp = Blueprint('scan', __name__)
 
@@ -230,6 +231,9 @@ def api_scan():
     orders.remember(products)
     payload = _payload(scan_id, mode, detected, products, elapsed, round(size / 1024, 1))
     _save_record(scan_id, payload)
+    if g.get('user'):
+        library.save_scan(scan_id, g.user['id'], mode, detected, products,
+                          products[0]['image'] if products else '')
     logger.info(
         '识图完成 scan_id=%s mode=%s category=%s products=%d elapsed=%ss',
         scan_id, payload['mode'], detected.get('category'), len(products), elapsed,
@@ -259,6 +263,12 @@ def checkout(product_id):
     user = g.get('user')
     error = ''
     email = ((request.form.get('email') if request.method == 'POST' else (user or {}).get('email')) or '').strip()
+    form = {field: '' for field in orders.ADDRESS_FIELDS}
+    if request.method == 'POST':
+        for field in orders.ADDRESS_FIELDS:
+            form[field] = (request.form.get(field) or '').strip()
+    form['country'] = form['country'] or 'US'
+    address = None
 
     # 码数：详情页带过来的 size 参与定价，不在码数表里就按第一个码算
     size_label = (request.values.get('size') or '').strip()[:16]
@@ -273,11 +283,18 @@ def checkout(product_id):
         if not orders.valid_email(email):
             error = i18n.t(lang, 'checkout_bad_email')
         else:
-            order_no = orders.create_order(
-                product, email, user_id=(user or {}).get('id'), size_label=size_label,
-                price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd,
-            )
-            return redirect(url_for('scan.order', order_no=order_no))
+            address, addr_error = orders.normalize_address(request.form)
+            if addr_error:
+                error = i18n.t(lang, 'addr_phone_bad' if addr_error == 'phone' else 'addr_required')
+            else:
+                order_no = orders.create_order(
+                    product, email, user_id=(user or {}).get('id'), size_label=size_label,
+                    price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd, address=address,
+                )
+                access = session.get('order_access') or []
+                access.append(order_no)
+                session['order_access'] = access[-20:]
+                return redirect(url_for('scan.order', order_no=order_no))
 
     return _render(
         lang, 'scan/checkout.html',
@@ -286,16 +303,94 @@ def checkout(product_id):
         platform=(product.get('platform_name_zh') if lang == 'zh' else product.get('platform_name')) or '',
         sizes=size_variants, selected_size=selected_size, size_label=size_label,
         price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd,
+        form=form, address=address, countries=orders.COUNTRIES,
     )
 
 
 @scan_bp.route('/order/<order_no>')
 def order(order_no):
     lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
-    row = orders.get_order(order_no)
+    session['lang'] = lang
+    row, address, events = orders.get_order_with_extras(order_no)
     if not row:
         abort(404)
-    return _render(lang, 'scan/order.html', order=row)
+
+    user = g.get('user')
+    verified = order_no in (session.get('order_access') or [])
+    is_admin = bool(user and user.get('role') == 'admin')
+    if not (verified or orders.order_owner(row, user) or is_admin):
+        # 单号不像密码：没验证过就先去查订单
+        return redirect(url_for('scan.order_lookup', next=order_no))
+
+    next_actions = []
+    if is_admin:
+        next_actions = [
+            {'status': status, 'label': i18n.t(lang, 'order_admin_btn',
+                                               status=i18n.t(lang, 'status_' + status))}
+            for status in orders.next_statuses(row['status'])
+        ]
+
+    return _render(
+        lang, 'scan/order.html',
+        order=row,
+        address=address,
+        address_lines=orders.address_lines(address),
+        events=events,
+        masked_email=orders.mask_email(row['email']),
+        next_actions=next_actions,
+        is_admin=is_admin,
+    )
+
+
+@scan_bp.route('/order/lookup', methods=['GET', 'POST'])
+def order_lookup():
+    """订单号 + 邮箱查询，避免拿到单号就能看别人订单"""
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
+    session['lang'] = lang
+    error = ''
+    order_no = (request.values.get('order_no') or '').strip().upper()[:32]
+    email = (request.values.get('email') or '').strip()
+
+    if request.method == 'POST' and order_no and email:
+        row = orders.get_order(order_no)
+        if row and (row.get('email') or '').lower() == email.lower():
+            access = session.get('order_access') or []
+            if order_no not in access:
+                access.append(order_no)
+            session['order_access'] = access[-20:]
+            return redirect(url_for('scan.order', order_no=order_no))
+        error = i18n.t(lang, 'order_lookup_error')
+
+    return _render(lang, 'scan/order_lookup.html', error=error, order_no=order_no, email=email)
+
+
+@scan_bp.route('/order/<order_no>/status', methods=['POST'])
+@admin_required
+def order_status(order_no):
+    """管理员推进订单状态：paid → sourcing → shipped → delivered"""
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
+    target = (request.form.get('status') or '').strip().lower()
+    ok, err = orders.set_status(order_no, target)
+    if not ok:
+        logger.warning('订单状态变更失败 order_no=%s target=%s err=%s', order_no, target, err)
+    return redirect(url_for('scan.order', order_no=order_no, lang=lang))
+
+
+@scan_bp.route('/favorite/<product_id>', methods=['POST'])
+@login_required
+def favorite(product_id):
+    """收藏 / 取消收藏（详情页按钮 + 结果页心跳）"""
+    product = orders.lookup(product_id)
+    if not product:
+        abort(404)
+    added = library.toggle_favorite(g.user['id'], product_id, product)
+    wants_json = (request.headers.get('X-Requested-With') == 'fetch'
+                  or request.accept_mimetypes.best == 'application/json')
+    if wants_json:
+        return jsonify(ok=True, favorite=added)
+    flash(i18n.t(session.get('lang'), 'favorite_add') if added
+          else i18n.t(session.get('lang'), 'favorite_remove'), 'success')
+    return redirect(request.referrer or url_for('home.index'))
 
 
 # ============================================================
@@ -334,6 +429,7 @@ def product_detail_page(product_id):
         product=product, title=title, platform=platform,
         history=history, stats=stats, chart=chart, features=feature_list,
         size_kind=size_kind, sizes=size_variants, selected_size=selected_size,
+        is_favorite=library.is_favorite((g.get('user') or {}).get('id'), product_id),
         price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd,
         desc_p1=i18n.t(lang, 'detail_desc_p1', title=title, platform=platform),
         desc_p2=i18n.t(lang, 'detail_desc_p2'),

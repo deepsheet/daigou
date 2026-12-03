@@ -166,6 +166,45 @@ python scripts/test_vision.py --provider zhipu --key sk-xxx
 
 历史价由 `src/services/product_detail.py` 按商品 id 确定性生成（同一个商品每次打开曲线一致），
 接真实数据后把 `price_history()` 换成真实价格序列即可，模板不用动。
+
+## P0：交易闭环与数据源适配
+
+### 1. 收货信息与订单状态
+
+结账页收集收件人 / 国家 / 州 / 城市 / 邮编 / 地址两行 / 电话，存进 `dg_orders.address`（JSON）。
+订单状态按 **paid → sourcing → shipped → delivered** 流转，另可 `cancelled` / `refunded`；
+每次变更写入 `dg_order_events`，订单页按时间线展示。管理员登录后可在订单页直接推进状态。
+
+### 2. 订单查询鉴权
+
+`/order/<order_no>` 不再"有单号就能看"：只对**下单时的会话**、**订单本人**（`user_id` 或邮箱）或管理员开放，
+其他人会被带到 `/order/lookup`，必须**订单号 + 下单邮箱**同时匹配才能查看；订单页邮箱一律打码（`a***@example.com`）。
+
+### 3. 商品数据源适配层
+
+- `src/services/sources/`：一个平台一个文件，统一接口 `search_by_keyword()` / `search_by_image()`
+- `src/services/catalog.py`：只做 **聚合 → 去重 → 排序 → 降级**
+- 开关：`DG_CATALOG_MODE=auto|live|mock`、`DG_LIVE_SOURCES=ali1688`、`DG_SOURCE_TIMEOUT=3`
+- 1688 数据源已就位（fixture 联调，无需 Key）：`tests/fixtures/1688_search.json`
+- 字段约定见 [`docs/数据源字段约定.md`](docs/数据源字段约定.md)
+
+### 4. 用户中心
+
+`/account/`：**识图记录 / 我的订单 / 收藏** 三个 Tab。识图结果在登录后写入 `dg_scans`；
+详情页可收藏，数据在 `dg_favorites`；订单按 `user_id` 或邮箱匹配。
+
+### 5. 合规静态页
+
+`/privacy`、`/terms`、`/shipping-returns`、`/cookies`，页脚有入口。内容明确写了
+**上传图片只用于识别、不公开**、演示环境不收款、Cookie/localStorage 的具体用途。
+
+### 单测
+
+```bash
+python -m unittest tests.test_sources -v
+```
+
+覆盖：数据源字段契约、1688 fixture 映射、mock/live/auto 三种模式与降级、去重与排序。
 ## 首页（深色商城风格）
 
 `/` 是一屏深色商城首页，数据来自 `src/services/catalog.py` 的 `marketplace_feed()`：

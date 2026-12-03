@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('account_title') }} · {{ settings.SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="account-wrap">
+    <header class="account-head">
+        <h1 class="page-title">{{ t('account_title') }}</h1>
+        <p class="muted small">{{ g.user.nickname }} · {{ g.user.email or g.user.username }}</p>
+    </header>
+
+    <nav class="tabs" aria-label="{{ t('account_title') }}">
+        <a class="tab{{ ' is-active' if tab == 'scans' }}" href="{{ url_for('account.profile', tab='scans') }}">{{ t('tab_scans') }}</a>
+        <a class="tab{{ ' is-active' if tab == 'orders' }}" href="{{ url_for('account.profile', tab='orders') }}">{{ t('tab_orders') }}</a>
+        <a class="tab{{ ' is-active' if tab == 'favorites' }}" href="{{ url_for('account.profile', tab='favorites') }}">{{ t('tab_favorites') }}</a>
+    </nav>
+
+    {% if tab == 'scans' %}
+        {% if scans %}
+        <ul class="account-list">
+            {% for item in scans %}
+            <li class="account-item">
+                <span class="account-thumb">
+                    <img src="{{ item.image }}" alt="" onerror="this.remove()">
+                </span>
+                <div class="account-item-body">
+                    <strong>{{ item.title }}</strong>
+                    <span class="muted small">{{ item.count }} items · {{ item.mode }} · {{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else '' }}</span>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty">{{ t('empty_scans') }}</p>
+        {% endif %}
+
+    {% elif tab == 'orders' %}
+        {% if orders %}
+        <ul class="account-list">
+            {% for o in orders %}
+            <li class="account-item">
+                <div class="account-item-body">
+                    <strong><a href="{{ url_for('scan.order', order_no=o.order_no) }}">{{ o.title }}</a></strong>
+                    <span class="muted small">
+                        {{ o.order_no }} · {{ o.created_at.strftime('%Y-%m-%d') if o.created_at else '' }}
+                        {% if o.size_label %} · {{ t('detail_size') }} {{ o.size_label }}{% endif %}
+                    </span>
+                </div>
+                <span class="account-item-side">
+                    <span class="pill pill-ok">{{ status_labels.get(o.status, o.status) }}</span>
+                    <strong>${{ '%.2f'|format(o.total_usd or 0) }}</strong>
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty">{{ t('empty_orders') }}</p>
+        {% endif %}
+
+    {% else %}
+        {% if favorites %}
+        <div class="favorite-grid">
+            {% for item in favorites %}
+            <article class="favorite-card">
+                <a class="favorite-thumb" href="{{ url_for('scan.product_detail_page', product_id=item.id) }}">
+                    <img src="{{ item.image }}" alt="{{ item.title_en }}" onerror="this.remove()">
+                </a>
+                <div class="favorite-body">
+                    <a class="favorite-title" href="{{ url_for('scan.product_detail_page', product_id=item.id) }}">
+                        {{ item.title_zh if ui_lang == 'zh' else (item.title_en or item.title_zh) }}
+                    </a>
+                    <span class="muted small">{{ item.platform_name }} · ${{ '%.2f'|format(item.total_usd or 0) }}</span>
+                    <form method="post" action="{{ url_for('scan.favorite', product_id=item.id) }}">
+                        <button class="btn btn-outline btn-sm" type="submit">{{ t('favorite_remove') }}</button>
+                    </form>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty">{{ t('empty_favorites') }}</p>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

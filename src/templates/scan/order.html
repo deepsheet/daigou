@@ -5,14 +5,53 @@
     <section class="card order-card">
         <div class="order-icon">✅</div>
         <h1 class="page-title">{{ t('order_title') }}</h1>
-        <p class="page-sub">{{ t('order_sub', email=order.email) }}</p>
+        <p class="page-sub">{{ t('order_sub', email=masked_email) }}</p>
 
         <dl class="checkout-lines">
             <div><dt>{{ t('order_no') }}</dt><dd class="mono">{{ order.order_no }}</dd></div>
             <div><dt>{{ t('checkout_item') }}</dt><dd>{{ order.title }}{% if order.size_label %} · {{ t('detail_size') }} {{ order.size_label }}{% endif %}</dd></div>
-            <div><dt>{{ t('order_status') }}</dt><dd><span class="pill pill-ok">{{ t('order_paid') }}</span></dd></div>
+            <div><dt>{{ t('order_status') }}</dt>
+                <dd><span class="pill pill-{{ 'ok' if order.status in ('paid','sourcing','shipped','delivered') else 'warn' }}">{{ t('status_' + order.status) }}</span></dd>
+            </div>
+            <div><dt>{{ t('order_masked_email') }}</dt><dd>{{ masked_email }}</dd></div>
             <div class="checkout-total"><dt>{{ t('order_amount') }}</dt><dd>${{ '%.2f'|format(order.total_usd or 0) }}</dd></div>
         </dl>
+
+        {% if address_lines %}
+        <div class="order-block">
+            <h2 class="order-block-title">{{ t('order_address') }}</h2>
+            <p class="order-address">
+                <strong>{{ address.recipient }}</strong><br>
+                {{ address_lines | join('<br>'|safe) }}
+                {% if address.phone %}<br>{{ address.phone }}{% endif %}
+            </p>
+        </div>
+        {% endif %}
+
+        <div class="order-block">
+            <h2 class="order-block-title">{{ t('order_timeline') }}</h2>
+            <ol class="timeline">
+                {% for e in events %}
+                <li>
+                    <span class="timeline-dot"></span>
+                    <span class="timeline-status">{{ t('status_' + e.status) }}</span>
+                    <span class="timeline-time muted small">{{ e.created_at.strftime('%Y-%m-%d %H:%M') if e.created_at else '' }}</span>
+                </li>
+                {% endfor %}
+            </ol>
+        </div>
+
+        {% if next_actions %}
+        <div class="order-block">
+            <h2 class="order-block-title">{{ t('order_admin_title') }}</h2>
+            <p class="muted small">{{ t('order_admin_hint') }}</p>
+            <form method="post" action="{{ url_for('scan.order_status', order_no=order.order_no) }}" class="form-actions">
+                {% for action in next_actions %}
+                <button class="btn btn-outline btn-sm" name="status" value="{{ action.status }}">{{ action.label }}</button>
+                {% endfor %}
+            </form>
+        </div>
+        {% endif %}
 
         <p class="checkout-note">{{ t('checkout_demo_note') }}</p>
         <div class="form-actions">

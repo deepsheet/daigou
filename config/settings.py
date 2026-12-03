@@ -63,3 +63,14 @@ IMAGE_ALLOWED_EXTS = ('jpg', 'jpeg', 'png', 'webp')
 IMAGE_MAX_SIDE = _env_int('DG_IMAGE_MAX_SIDE', 1280)
 # 一次识图最多返回的候选商品数
 MAX_RESULTS_PER_SEARCH = _env_int('DG_MAX_RESULTS_PER_SEARCH', 20)
+
+
+# ============================================================
+# 商品数据源（P0-3：适配层开关）
+# ============================================================
+# auto：优先真实数据源，失败/为空时回落 mock；live：只走真实源；mock：只用演示数据
+CATALOG_MODE = _env_str('DG_CATALOG_MODE', 'auto')
+# 单个数据源超时（秒），超时即视为失败并回落
+SOURCE_TIMEOUT = _env_int('DG_SOURCE_TIMEOUT', 3)
+# 真实数据源优先级；新接一个平台时在这里追加名字即可
+LIVE_SOURCES = tuple(x.strip() for x in _env_str('DG_LIVE_SOURCES', 'ali1688').split(',') if x.strip())
