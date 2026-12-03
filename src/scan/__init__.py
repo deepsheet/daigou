@@ -21,7 +21,8 @@ from src.logger import logger
 from src.common import db
 from src.common.auth import admin_required, login_required
 from src.common.utils import spawn_background
-from src.services import addresses, alerts, catalog, fx, i18n, library, notifications, orders, product_detail, translate, vision
+from src.services import (addresses, alerts, catalog, fx, i18n, library, notifications, orders,
+                           product_detail, reviews, translate, vision)
 
 scan_bp = Blueprint('scan', __name__)
 
@@ -169,11 +170,39 @@ def search():
         'keywords_en': [query],
         'confidence': 0.0,
     }
-    products = catalog.search(detected, limit=settings.MAX_RESULTS_PER_SEARCH)
-    payload = _payload(uuid.uuid4().hex, 'mock', detected, products)
-    logger.info('关键词搜索 q=%s scenario=%s products=%d', query, detected['scenario'], len(products))
+    products = catalog.search(detected, limit=48)
     orders.remember(products)
-    return _render_scan(lang, initial=payload, query=query)
+    logger.info('关键词搜索 q=%s scenario=%s products=%d', query, detected['scenario'], len(products))
+
+    filtered = _filter_products(products, request.args)
+    per_page = 12
+    total = len(filtered)
+    pages = max(1, (total + per_page - 1) // per_page)
+    try:
+        page = int(request.args.get('page') or 1)
+    except (TypeError, ValueError):
+        page = 1
+    page = min(max(1, page), pages)
+    items = filtered[(page - 1) * per_page: page * per_page]
+
+    filters = {
+        'platform': (request.args.get('platform') or '').strip().lower(),
+        'pmin': request.args.get('pmin') or '',
+        'pmax': request.args.get('pmax') or '',
+        'msold': request.args.get('msold') or '',
+        'sort': request.args.get('sort') or '',
+    }
+
+    def page_url(n):
+        params = {'q': query, 'page': n}
+        params.update({k: v for k, v in filters.items() if v})
+        return url_for('scan.search', **params)
+
+    return _render(
+        lang, 'scan/search.html',
+        query=query, products=items, total=total, page=page, pages=pages,
+        filters=filters, page_url=page_url,
+    )
 
 
 # ============================================================
@@ -470,6 +499,10 @@ def product_detail_page(product_id):
         product=product, title=title, platform=platform,
         history=history, stats=stats, chart=chart, features=feature_list,
         size_kind=size_kind, sizes=size_variants, selected_size=selected_size,
+        size_guide=product_detail.size_guide(product),
+        review_list=reviews.list_for_product(product_id),
+        review_summary=reviews.summary(product_id),
+        my_review=reviews.mine((g.get('user') or {}).get('id'), product_id),
         is_favorite=library.is_favorite((g.get('user') or {}).get('id'), product_id),
         price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd,
         desc_p1=i18n.t(lang, 'detail_desc_p1', title=title, platform=platform),
@@ -627,3 +660,19 @@ def feedback():
         logger.warning('反馈写入失败: %s', exc)
         return jsonify(ok=False, error='db_error'), 500
     return jsonify(ok=True)
+
+
+@scan_bp.route('/product/<product_id>/review', methods=['POST'])
+@login_required
+def product_review(product_id):
+    """登录用户给商品打分（再次提交即修改）"""
+    product = orders.lookup(product_id) or catalog.find_product(product_id)
+    if not product:
+        abort(404)
+    try:
+        rating = int(request.form.get('rating') or 5)
+    except (TypeError, ValueError):
+        rating = 5
+    reviews.upsert(g.user['id'], product_id, rating, request.form.get('body') or '')
+    flash(i18n.t(session.get('lang'), 'review_saved'), 'success')
+    return redirect(url_for('scan.product_detail_page', product_id=product_id) + '#reviews')

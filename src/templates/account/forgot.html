@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('forgot_title') }} · {{ settings.SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+    <section class="card">
+        <h1 class="page-title">{{ t('forgot_title') }}</h1>
+        <p class="page-sub">{{ t('forgot_sub') }}</p>
+        <form method="post" action="{{ url_for('account.forgot') }}">{{ csrf_field() }}
+            <div class="form-row">
+                <label for="email">{{ t('order_lookup_email') }}</label>
+                <input class="input" id="email" name="email" type="email" required placeholder="you@example.com">
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">{{ t('forgot_btn') }}</button>
+                <a class="small" href="{{ url_for('account.login') }}">{{ t('login_title') }}</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

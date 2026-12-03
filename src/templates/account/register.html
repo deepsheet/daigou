@@ -14,7 +14,7 @@
             <div class="or-divider"><span>{{ t('google_or') }}</span></div>
         </div>
         {% endif %}
-        <form method="post" action="{{ url_for('account.register') }}">
+        <form method="post" action="{{ url_for('account.register') }}">{{ csrf_field() }}
             <div class="form-row">
                 <label for="username">{{ t('login_username') }}</label>
                 <input class="input" id="username" name="username" value="{{ form.username }}" required>

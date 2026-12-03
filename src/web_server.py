@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 import redis
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
-from src.common import auth, db
+from src.common import auth, csrf, db
 from src.common.utils import fmt_date, fmt_time
 from src.logger import logger
 from src.services import google_oauth, i18n, vision
@@ -125,6 +125,9 @@ def inject_ui_lang():
         'currencies': [(code, info['symbol'], info['name']) for code, info in fx.SUPPORTED.items()],
         'currency_url': currency_url,
         'money': fx.format_amount,
+        'csrf_token': csrf.token,
+        'csrf_field': lambda: __import__('markupsafe').Markup(
+            '<input type="hidden" name="_csrf" value="%s">' % csrf.token()),
     }
 
 # ============================================================
@@ -133,6 +136,11 @@ def inject_ui_lang():
 @app.before_request
 def _load_user():
     auth.load_current_user()
+
+
+@app.before_request
+def _csrf_protect():
+    return csrf.check()
 
 
 @app.teardown_request
@@ -215,7 +223,46 @@ def add_security_headers(response):
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['X-Frame-Options'] = 'SAMEORIGIN'
     response.headers['Referrer-Policy'] = 'no-referrer-when-downgrade'
+    if request.path.startswith('/static/') and response.status_code == 200:
+        # 图片长缓存，css/js 短缓存（改样式后无需强刷太久）
+        max_age = '604800' if request.path.startswith('/static/img/') else '600'
+        response.headers['Cache-Control'] = 'public, max-age=' + max_age
+    response.headers['Permissions-Policy'] = 'camera=(self), microphone=(), geolocation=()'
+    if request.is_secure:
+        response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
     return response
+
+
+# ============================================================
+# SEO：robots / sitemap
+# ============================================================
+@app.route('/robots.txt')
+def robots_txt():
+    from flask import Response
+    body = ('User-agent: *\nAllow: /\n'
+            'Disallow: /account/\nDisallow: /order/\nDisallow: /checkout/\n'
+            'Sitemap: %s/sitemap.xml\n' % settings.BASE_URL.rstrip('/'))
+    return Response(body, mimetype='text/plain')
+
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    from flask import Response
+    base = settings.BASE_URL.rstrip('/')
+    urls = [base + '/', base + '/scan', base + '/privacy', base + '/terms',
+            base + '/shipping-returns', base + '/cookies']
+    try:
+        rows = db.query_all('SELECT id, updated_at FROM dg_products ORDER BY updated_at DESC LIMIT 500')
+        for row in rows:
+            urls.append('%s/product/%s' % (base, row['id']))
+    except Exception:
+        pass
+    parts = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for url in urls:
+        parts.append('<url><loc>%s</loc></url>' % url)
+    parts.append('</urlset>')
+    return Response('\n'.join(parts), mimetype='application/xml')
 
 
 # ============================================================
@@ -235,6 +282,48 @@ def error_404(_e):
 def error_500(_e):
     logger.exception('服务器内部错误')
     return render_template('errors/500.html'), 500
+
+
+class GzipMiddleware(object):
+    """简单 gzip 中间件：文本响应 > 500 字节才压缩"""
+
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+
+    def __call__(self, environ, start_response):
+        accept = (environ.get('HTTP_ACCEPT_ENCODING') or '').lower()
+        if 'gzip' not in accept:
+            return self.wsgi_app(environ, start_response)
+
+        captured = {}
+
+        def capture(status, headers, exc_info=None):
+            captured['status'] = status
+            captured['headers'] = headers
+            return lambda chunk: None
+
+        body = b''.join(self.wsgi_app(environ, capture))
+        headers = list(captured.get('headers') or [])
+        ctype = ''
+        for key, value in headers:
+            if key.lower() == 'content-type':
+                ctype = value.lower()
+        compressible = ctype.startswith('text/') or 'json' in ctype or 'xml' in ctype or 'javascript' in ctype
+        if not compressible or len(body) < 500:
+            start_response(captured['status'], headers)
+            return [body]
+
+        import gzip
+        payload = gzip.compress(body, compresslevel=5)
+        headers = [(k, v) for k, v in headers if k.lower() not in ('content-length', 'content-encoding')]
+        headers.append(('Content-Encoding', 'gzip'))
+        headers.append(('Content-Length', str(len(payload))))
+        headers.append(('Vary', 'Accept-Encoding'))
+        start_response(captured['status'], headers)
+        return [payload]
+
+
+app.wsgi_app = GzipMiddleware(app.wsgi_app)
 
 
 def run_server(host='0.0.0.0', port=None):

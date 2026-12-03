@@ -1069,3 +1069,97 @@ RESULT_STRINGS = {
 }
 for _code, _extra in RESULT_STRINGS.items():
     STRINGS.setdefault(_code, {}).update(_extra)
+
+
+SIZE_UI_STRINGS = {
+    'en': {'size_guide': 'Size guide', 'size_sold_out': 'That size is sold out. Pick another size.'},
+    'zh': {'size_guide': '尺码表', 'size_sold_out': '这个码数缺货，换一个码试试。'},
+    'es': {'size_guide': 'Guía de tallas', 'size_sold_out': 'Esa talla está agotada. Elige otra.'},
+    'fr': {'size_guide': 'Guide des tailles', 'size_sold_out': 'Cette taille est épuisée. Choisissez-en une autre.'},
+    'de': {'size_guide': 'Größentabelle', 'size_sold_out': 'Diese Größe ist ausverkauft. Bitte andere wählen.'},
+}
+for _code, _extra in SIZE_UI_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)
+
+
+SEARCH_STRINGS = {
+    'en': {'search_results_for': 'Results for “{q}”', 'search_total': '{n} matched',
+           'search_scan_instead': 'Or scan a photo', 'search_no_results': 'No results for “{q}”.',
+           'pager_prev': 'Previous', 'pager_next': 'Next', 'pager_page': 'Page {page} of {pages}'},
+    'zh': {'search_results_for': '“{q}” 的搜索结果', 'search_total': '共 {n} 件',
+           'search_scan_instead': '或者直接拍照', 'search_no_results': '没有找到 “{q}” 的结果。',
+           'pager_prev': '上一页', 'pager_next': '下一页', 'pager_page': '第 {page} / {pages} 页'},
+    'es': {'search_results_for': 'Resultados para “{q}”', 'search_total': '{n} coincidencias',
+           'search_scan_instead': 'O escanea una foto', 'search_no_results': 'Sin resultados para “{q}”.',
+           'pager_prev': 'Anterior', 'pager_next': 'Siguiente', 'pager_page': 'Página {page} de {pages}'},
+    'fr': {'search_results_for': 'Résultats pour « {q} »', 'search_total': '{n} résultats',
+           'search_scan_instead': 'Ou scannez une photo', 'search_no_results': 'Aucun résultat pour « {q} ».',
+           'pager_prev': 'Précédent', 'pager_next': 'Suivant', 'pager_page': 'Page {page} sur {pages}'},
+    'de': {'search_results_for': 'Ergebnisse für „{q}“', 'search_total': '{n} Treffer',
+           'search_scan_instead': 'Oder Foto scannen', 'search_no_results': 'Keine Ergebnisse für „{q}“.',
+           'pager_prev': 'Zurück', 'pager_next': 'Weiter', 'pager_page': 'Seite {page} von {pages}'},
+}
+for _code, _extra in SEARCH_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)
+
+
+AUTH_STRINGS = {
+    'en': {'too_many_tries': 'Too many attempts. Please wait a few minutes and try again.',
+           'forgot_title': 'Reset your password', 'forgot_sub': 'Enter the email on your account and we will send a reset link.',
+           'forgot_btn': 'Send reset link', 'forgot_sent': 'If that email exists, a reset link has been sent.',
+           'reset_title': 'Choose a new password', 'reset_sub': 'Your reset link is valid for 30 minutes.',
+           'reset_btn': 'Set new password', 'reset_done': 'Password updated. Please log in.',
+           'reset_invalid': 'That reset link is invalid or has expired.', 'login_forgot': 'Forgot password?'},
+    'zh': {'too_many_tries': '尝试次数过多，请几分钟后再试。',
+           'forgot_title': '重置密码', 'forgot_sub': '输入账号邮箱，我们会发送重置链接。',
+           'forgot_btn': '发送重置链接', 'forgot_sent': '如果该邮箱存在，重置链接已发送。',
+           'reset_title': '设置新密码', 'reset_sub': '链接 30 分钟内有效。',
+           'reset_btn': '确认修改', 'reset_done': '密码已更新，请重新登录。',
+           'reset_invalid': '重置链接无效或已过期。', 'login_forgot': '忘记密码？'},
+    'es': {'too_many_tries': 'Demasiados intentos. Espera unos minutos.',
+           'forgot_title': 'Restablecer contraseña', 'forgot_sub': 'Introduce el email de tu cuenta y te enviaremos un enlace.',
+           'forgot_btn': 'Enviar enlace', 'forgot_sent': 'Si ese email existe, hemos enviado un enlace.',
+           'reset_title': 'Elige una nueva contraseña', 'reset_sub': 'El enlace es válido durante 30 minutos.',
+           'reset_btn': 'Guardar contraseña', 'reset_done': 'Contraseña actualizada. Inicia sesión.',
+           'reset_invalid': 'El enlace no es válido o ha caducado.', 'login_forgot': '¿Olvidaste tu contraseña?'},
+    'fr': {'too_many_tries': 'Trop de tentatives. Réessayez dans quelques minutes.',
+           'forgot_title': 'Réinitialiser le mot de passe', 'forgot_sub': 'Saisissez l’e-mail du compte, nous enverrons un lien.',
+           'forgot_btn': 'Envoyer le lien', 'forgot_sent': 'Si cet e-mail existe, un lien a été envoyé.',
+           'reset_title': 'Choisir un nouveau mot de passe', 'reset_sub': 'Le lien est valable 30 minutes.',
+           'reset_btn': 'Définir le mot de passe', 'reset_done': 'Mot de passe mis à jour. Connectez-vous.',
+           'reset_invalid': 'Ce lien est invalide ou a expiré.', 'login_forgot': 'Mot de passe oublié ?'},
+    'de': {'too_many_tries': 'Zu viele Versuche. Bitte in einigen Minuten erneut versuchen.',
+           'forgot_title': 'Passwort zurücksetzen', 'forgot_sub': 'E-Mail des Kontos eingeben, wir senden einen Link.',
+           'forgot_btn': 'Link senden', 'forgot_sent': 'Wenn die E-Mail existiert, wurde ein Link gesendet.',
+           'reset_title': 'Neues Passwort wählen', 'reset_sub': 'Der Link ist 30 Minuten gültig.',
+           'reset_btn': 'Passwort speichern', 'reset_done': 'Passwort aktualisiert. Bitte einloggen.',
+           'reset_invalid': 'Link ist ungültig oder abgelaufen.', 'login_forgot': 'Passwort vergessen?'},
+}
+for _code, _extra in AUTH_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)
+
+
+REVIEW_STRINGS = {
+    'en': {'reviews_title': 'Reviews', 'reviews_avg': 'Average {avg}★ · {n} reviews',
+           'review_rating': 'Your rating', 'review_placeholder': 'Share what you think about this item',
+           'review_submit': 'Post review', 'review_saved': 'Your review was saved.',
+           'review_need_login': 'Log in to leave a review.', 'review_none': 'No reviews yet. Be the first.'},
+    'zh': {'reviews_title': '评价', 'reviews_avg': '平均 {avg}★ · {n} 条评价',
+           'review_rating': '你的评分', 'review_placeholder': '说说这件商品怎么样',
+           'review_submit': '发布评价', 'review_saved': '评价已保存。',
+           'review_need_login': '登录后才能评价。', 'review_none': '还没有评价，来当第一个。'},
+    'es': {'reviews_title': 'Opiniones', 'reviews_avg': 'Media {avg}★ · {n} opiniones',
+           'review_rating': 'Tu valoración', 'review_placeholder': 'Comparte tu opinión',
+           'review_submit': 'Publicar', 'review_saved': 'Opinión guardada.',
+           'review_need_login': 'Inicia sesión para opinar.', 'review_none': 'Aún no hay opiniones.'},
+    'fr': {'reviews_title': 'Avis', 'reviews_avg': 'Moyenne {avg}★ · {n} avis',
+           'review_rating': 'Votre note', 'review_placeholder': 'Partagez votre avis',
+           'review_submit': 'Publier', 'review_saved': 'Avis enregistré.',
+           'review_need_login': 'Connectez-vous pour laisser un avis.', 'review_none': 'Aucun avis.'},
+    'de': {'reviews_title': 'Bewertungen', 'reviews_avg': 'Durchschnitt {avg}★ · {n} Bewertungen',
+           'review_rating': 'Deine Bewertung', 'review_placeholder': 'Teile deine Meinung',
+           'review_submit': 'Bewertung posten', 'review_saved': 'Bewertung gespeichert.',
+           'review_need_login': 'Zum Bewerten anmelden.', 'review_none': 'Noch keine Bewertungen.'},
+}
+for _code, _extra in REVIEW_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)

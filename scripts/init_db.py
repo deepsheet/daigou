@@ -39,6 +39,8 @@ TABLES = [
     'dg_price_alerts',
     'dg_addresses',
     'dg_feedback',
+    'dg_password_resets',
+    'dg_reviews',
 ]
 
 DDL = """
@@ -164,6 +166,26 @@ CREATE TABLE IF NOT EXISTS dg_feedback (
   reason VARCHAR(32) NOT NULL DEFAULT 'not_same',
   created_at DATETIME,
   KEY idx_scan (scan_id),
+  KEY idx_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+CREATE TABLE IF NOT EXISTS dg_password_resets (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  token CHAR(43) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used TINYINT NOT NULL DEFAULT 0,
+  created_at DATETIME,
+  UNIQUE KEY uniq_token (token),
+  KEY idx_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+CREATE TABLE IF NOT EXISTS dg_reviews (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  product_id VARCHAR(32) NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  rating TINYINT NOT NULL DEFAULT 5,
+  body VARCHAR(500) NOT NULL DEFAULT '',
+  created_at DATETIME,
+  UNIQUE KEY uniq_user_product (user_id, product_id),
   KEY idx_product (product_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 """

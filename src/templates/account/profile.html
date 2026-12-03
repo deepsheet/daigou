@@ -75,7 +75,7 @@
                 <span class="account-item-side">
                     <span class="pill {{ 'pill-ok' if a.status == 'active' else 'pill-warn' }}">{{ t('alert_status_' + a.status) }}</span>
                     {% if a.status == 'active' %}
-                    <form method="post" action="{{ url_for('scan.alert_cancel', alert_id=a.id) }}">
+                    <form method="post" action="{{ url_for('scan.alert_cancel', alert_id=a.id) }}">{{ csrf_field() }}
                         <input type="hidden" name="email" value="{{ g.user.email or '' }}">
                         <button class="btn btn-outline btn-sm" type="submit">{{ t('alert_cancel_btn') }}</button>
                     </form>
@@ -101,7 +101,7 @@
                         {{ item.title_zh if ui_lang == 'zh' else (item.title_en or item.title_zh) }}
                     </a>
                     <span class="muted small">{{ item.platform_name }} · {{ money(item.total_usd or 0) }}</span>
-                    <form method="post" action="{{ url_for('scan.favorite', product_id=item.id) }}">
+                    <form method="post" action="{{ url_for('scan.favorite', product_id=item.id) }}">{{ csrf_field() }}
                         <button class="btn btn-outline btn-sm" type="submit">{{ t('favorite_remove') }}</button>
                     </form>
                 </div>

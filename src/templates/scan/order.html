@@ -51,7 +51,7 @@
         <div class="order-block">
             <h2 class="order-block-title">{{ t('order_admin_title') }}</h2>
             <p class="muted small">{{ t('order_admin_hint') }}</p>
-            <form method="post" action="{{ url_for('scan.order_status', order_no=order.order_no) }}" class="form-actions">
+            <form method="post" action="{{ url_for('scan.order_status', order_no=order.order_no) }}" class="form-actions">{{ csrf_field() }}
                 {% for action in next_actions %}
                 <button class="btn btn-outline btn-sm" name="status" value="{{ action.status }}">{{ action.label }}</button>
                 {% endfor %}

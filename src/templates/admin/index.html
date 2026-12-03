@@ -49,7 +49,7 @@
                     <td class="muted small">{{ o.created_at.strftime('%Y-%m-%d %H:%M') if o.created_at else '' }}</td>
                     <td>
                         {% if next_statuses[o.order_no] %}
-                        <form class="inline-form" method="post" action="{{ url_for('admin.order_status', order_no=o.order_no) }}">
+                        <form class="inline-form" method="post" action="{{ url_for('admin.order_status', order_no=o.order_no) }}">{{ csrf_field() }}
                             <select class="select select-sm" name="status">
                                 {% for s in next_statuses[o.order_no] %}
                                 <option value="{{ s }}">{{ s }}</option>
@@ -85,7 +85,7 @@
                     <td class="muted small">{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '' }}</td>
                     <td>
                         {% if u.role != 'admin' %}
-                        <form class="inline-form" method="post" action="{{ url_for('admin.user_toggle', user_id=u.id) }}">
+                        <form class="inline-form" method="post" action="{{ url_for('admin.user_toggle', user_id=u.id) }}">{{ csrf_field() }}
                             <button class="btn btn-outline btn-sm" type="submit">{{ 'Disable' if u.status == 1 else 'Enable' }}</button>
                         </form>
                         {% endif %}

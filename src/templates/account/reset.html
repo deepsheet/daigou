@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('reset_title') }} · {{ settings.SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+    <section class="card">
+        <h1 class="page-title">{{ t('reset_title') }}</h1>
+        <p class="page-sub">{{ t('reset_sub') }}</p>
+        {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+        <form method="post" action="{{ url_for('account.reset', token=token) }}">{{ csrf_field() }}
+            <div class="form-row">
+                <label for="new">{{ t('pw_new') }}</label>
+                <input class="input" id="new" name="new" type="password" required autocomplete="new-password">
+                <div class="hint">{{ t('register_password_hint', min=settings.MIN_PASSWORD_LEN) }}</div>
+            </div>
+            <div class="form-row">
+                <label for="new2">{{ t('pw_new2') }}</label>
+                <input class="input" id="new2" name="new2" type="password" required autocomplete="new-password">
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">{{ t('reset_btn') }}</button>
+                <a class="small" href="{{ url_for('account.login') }}">{{ t('login_title') }}</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

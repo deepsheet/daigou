@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="description" content="{{ settings.SITE_NAME }} — {{ settings.SITE_SLOGAN }}">
     <title>{% block title %}{{ settings.SITE_NAME }}{% endblock %}</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%93%B7%3C/text%3E%3C/svg%3E">
@@ -14,6 +15,17 @@
             }
         } catch (e) { /* 隐私模式忽略 */ }
     </script>
+    <link rel="canonical" href="{{ request.url }}">
+    {% for code, label in languages %}<link rel="alternate" hreflang="{{ code }}" href="{{ lang_url(code) }}">{% endfor %}
+    <link rel="alternate" hreflang="x-default" href="{{ request.url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ settings.SITE_NAME_EN }}">
+    <meta property="og:title" content="{{ self.title()|striptags|trim }}">
+    <meta property="og:description" content="{{ settings.SITE_NAME }} — {{ settings.SITE_SLOGAN }}">
+    <meta property="og:url" content="{{ request.url }}">
+    <meta property="og:image" content="{{ request.host_url }}static/img/products/sneakers-1.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    {% block head_extra %}{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -65,7 +77,7 @@
                     {% if g.user.avatar_url %}<img class="nav-avatar" src="{{ g.user.avatar_url }}" alt="">{% else %}{{ g.user.avatar }}{% endif %}
                     {{ g.user.nickname }}
                 </span>
-                <form class="nav-form" method="post" action="{{ url_for('account.logout') }}">
+                <form class="nav-form" method="post" action="{{ url_for('account.logout') }}">{{ csrf_field() }}
                     <button class="nav-link nav-button" type="submit">{{ t('nav_logout') }}</button>
                 </form>
             {% else %}

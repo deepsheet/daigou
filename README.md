@@ -321,6 +321,46 @@ python -m unittest tests.test_sources tests.test_p1 -v
 - 订单列表（状态、关键词筛选）+ 直接改状态（发通知邮件）
 - 用户列表 + 禁用/启用（不能禁用自己或其他 admin）
 - 最近识图记录
+
+## P2：体验、安全、SEO 与性能
+
+### 尺码库存 + 尺码表 + 手机购买条
+
+- 每个码数有确定性库存，缺货码置灰、划线、不可点（`product_detail.size_variants()`）
+- 详情页「Size guide」对照表：鞋 US/EU/脚长，服饰 S–XXL 胸围/衣长
+- 手机端（≤720px）底部固定购买条：显示当前码数与总价，随选码同步
+
+### 搜索页
+
+`/search` 改为服务端渲染：平台、价格区间筛选 + 价格/销量/评分排序 + 分页（12 条/页），
+筛选条件与页码都保留在 URL 里，可直接分享。
+
+### 安全
+
+- **CSRF**：所有 POST 表单带 `_csrf`，fetch 用 `X-CSRF-Token`；无 token 直接 400
+- **登录/注册/找回限流**：登录 10 次/15 分钟、注册 20 次/小时、找回 5 次/小时
+- **密码找回**：`/account/forgot` 发邮件链接（30 分钟有效、一次性），`/account/reset/<token>` 重设
+- 安全响应头补齐 Permissions-Policy，HTTPS 下加 HSTS
+
+### SEO
+
+- `/robots.txt`、`/sitemap.xml`（首页 + 合规页 + 最多 500 个商品）
+- 每页 canonical、hreflang（5 语言 + x-default）、Open Graph / Twitter Card
+- 商品详情页输出 schema.org `Product` JSON-LD（含价格、币种、库存）
+
+### 性能
+
+- 文本响应 gzip（>500 字节自动压缩）
+- 静态资源缓存：图片 7 天、css/js 10 分钟
+
+### 商品评价
+
+- 详情页评价区：登录用户打分（1–5★）+ 文字，按用户去重可修改
+- 显示平均分、评价数、最新评价；表 `dg_reviews`
+
+### 标题多语化补齐
+
+`scripts/translate_titles.py` 已把全部商品标题翻成 es/fr/de（31 个商品，缓存复用）。
 ## 首页（深色商城风格）
 
 `/` 是一屏深色商城首页，数据来自 `src/services/catalog.py` 的 `marketplace_feed()`：

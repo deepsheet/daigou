@@ -14,7 +14,7 @@
             <div class="or-divider"><span>{{ t('google_or') }}</span></div>
         </div>
         {% endif %}
-        <form method="post" action="{{ url_for('account.login') }}">
+        <form method="post" action="{{ url_for('account.login') }}">{{ csrf_field() }}
             {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
             <div class="form-row">
                 <label for="username">{{ t('login_username') }}</label>
@@ -27,6 +27,7 @@
             <div class="form-actions">
                 <button class="btn btn-primary" type="submit">{{ t('login_submit') }}</button>
                 <a class="small" href="{{ url_for('account.register') }}">{{ t('login_no_account') }}</a>
+                <a class="small" href="{{ url_for('account.forgot') }}">{{ t('login_forgot') }}</a>
             </div>
         </form>
     </section>

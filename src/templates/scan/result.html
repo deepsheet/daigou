@@ -114,7 +114,11 @@
             var btn = this;
             fetch('{{ url_for('scan.feedback') }}', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json', 'X-Requested-With': 'fetch'},
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'fetch',
+                    'X-CSRF-Token': (document.querySelector('meta[name=csrf-token]') || {}).content || ''
+                },
                 body: JSON.stringify({scan_id: btn.dataset.scan, product_id: btn.dataset.product, reason: 'not_same'})
             }).then(function (r) { return r.json(); }).then(function (data) {
                 if (data.ok) {

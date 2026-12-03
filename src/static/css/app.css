@@ -452,6 +452,41 @@ html[data-theme="light"] .favorite-thumb { background: #f1f1ea; }
 .inline-form { display: inline-flex; gap: 6px; align-items: center; }
 @media (max-width: 720px) { .admin-stats { grid-template-columns: 1fr 1fr; } }
 
+
+/* ---------- 缺货 / 尺码表 / 手机购买条 ---------- */
+.size-chip.is-out { opacity: .38; text-decoration: line-through; cursor: not-allowed; border-style: dashed; }
+.size-out-note { color: #f0a35e; font-size: 12.5px; margin: 8px 0 0; }
+.size-guide { margin-top: 12px; }
+.size-guide summary { cursor: pointer; font-size: 13px; color: var(--primary); }
+.size-guide .table { margin-top: 10px; font-size: 13px; }
+.buy-bar { display: none; }
+@media (max-width: 720px) {
+    .buy-bar {
+        display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+        align-items: center; justify-content: space-between; gap: 12px;
+        padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+        background: rgba(18, 22, 29, .96); border-top: 1px solid var(--line);
+        backdrop-filter: blur(8px);
+    }
+    .buy-bar-info { display: flex; flex-direction: column; }
+    .buy-bar b { font-size: 17px; }
+    body { padding-bottom: 76px; }
+}
+
+
+/* ---------- 分页 ---------- */
+.pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 22px 0 8px; }
+
+
+/* ---------- 评价 ---------- */
+.review-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 10px 0 14px; }
+.review-rating { width: 90px; }
+.review-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }
+.review-list li { border-top: 1px dashed var(--line); padding-top: 10px; }
+.review-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.stars { color: #f5a623; letter-spacing: 1px; }
+.review-list p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.6; }
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 860px) {
     .grid-2, .grid-3 { grid-template-columns: 1fr; }

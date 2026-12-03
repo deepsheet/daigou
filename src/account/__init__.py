@@ -2,6 +2,11 @@
 
 """账户模块：注册 / 登录 / 登出"""
 
+import secrets
+import threading
+import time
+from datetime import datetime
+
 from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -36,6 +41,9 @@ def register():
         password = request.form.get('password') or ''
         password2 = request.form.get('password2') or ''
         form = {'username': username, 'nickname': nickname, 'email': email}
+        if _rate_limited(_client_key('register'), 20, 3600):
+            flash(_t('too_many_tries'), 'error')
+            return render_template('account/register.html', form=form)
 
         error = None
         if validate_username(username):
@@ -81,6 +89,10 @@ def login():
     if request.method == 'POST':
         username = (request.form.get('username') or '').strip()
         password = request.form.get('password') or ''
+        rate_key = _client_key('login', username)
+        if _rate_limited(rate_key, 10, 900):
+            flash(_t('too_many_tries'), 'error')
+            return render_template('account/login.html', next=next_path)
         row = db.query_one('SELECT * FROM dg_users WHERE username=%s', (username,))
 
         if not row:
@@ -90,6 +102,7 @@ def login():
         elif not check_password_hash(row['password_hash'], password):
             flash(_t('flash_login_bad'), 'error')
         else:
+            _rate_reset(rate_key)
             login_user(row)
             flash(_t('flash_welcome_back', name=row['nickname']), 'success')
             if next_path.startswith('/') and not next_path.startswith('//'):
@@ -226,3 +239,98 @@ def password():
 
     return render_template('account/password.html', error=error,
                            t=lambda key, **kw: i18n.t(lang, key, **kw))
+
+
+# ============================================================
+# 登录/注册限流（内存版，够单机用；多实例换 Redis）
+# ============================================================
+_RATE_LOCK = threading.Lock()
+_RATE_HITS = {}
+
+
+def _rate_limited(key, limit, window):
+    now = time.time()
+    with _RATE_LOCK:
+        hits = [t for t in _RATE_HITS.get(key, []) if t > now - window]
+        if len(hits) >= limit:
+            _RATE_HITS[key] = hits
+            return True
+        hits.append(now)
+        _RATE_HITS[key] = hits
+        if len(_RATE_HITS) > 2000:
+            for k in list(_RATE_HITS)[:500]:
+                _RATE_HITS.pop(k, None)
+    return False
+
+
+def _rate_reset(key):
+    with _RATE_LOCK:
+        _RATE_HITS.pop(key, None)
+
+
+def _client_key(prefix, extra=''):
+    ip = (request.headers.get('X-Forwarded-For') or '').split(',')[0].strip() or request.remote_addr or '?'
+    return '%s|%s|%s' % (prefix, ip, (extra or '').lower())
+
+
+# ============================================================
+# 忘记密码 / 重置密码（P2）
+# ============================================================
+@account_bp.route('/forgot', methods=['GET', 'POST'])
+def forgot():
+    if request.method == 'POST':
+        email = (request.form.get('email') or '').strip().lower()[:120]
+        if _rate_limited(_client_key('forgot'), 5, 3600):
+            flash(_t('too_many_tries'), 'error')
+            return render_template('account/forgot.html')
+        row = db.query_one('SELECT id, email FROM dg_users WHERE LOWER(email)=%s', (email,))
+        if row:
+            token = secrets.token_urlsafe(32)
+            db.execute(
+                'INSERT INTO dg_password_resets (user_id, token, expires_at, used, created_at) '
+                'VALUES (%s, %s, NOW() + INTERVAL 30 MINUTE, 0, NOW())',
+                (row['id'], token),
+            )
+            link = url_for('account.reset', token=token, _external=True)
+            mailer.send(
+                row['email'], 'Reset your SnapGlobal password',
+                'Someone requested a password reset for your SnapGlobal account.\n\n'
+                'Open this link within 30 minutes:\n%s\n\n'
+                'If this was not you, you can ignore this email.' % link,
+                '<p>Someone requested a password reset for your SnapGlobal account.</p>'
+                '<p><a href="%s">Reset password</a> (valid for 30 minutes)</p>'
+                '<p style="color:#888">If this was not you, ignore this email.</p>' % link,
+            )
+        flash(_t('forgot_sent'), 'success')
+        return redirect(url_for('account.login'))
+    return render_template('account/forgot.html')
+
+
+@account_bp.route('/reset/<token>', methods=['GET', 'POST'])
+def reset(token):
+    row = db.query_one(
+        'SELECT id, user_id, expires_at, used FROM dg_password_resets WHERE token=%s',
+        (token,),
+    )
+    valid = bool(row and not row['used'] and row['expires_at'] and row['expires_at'] >= datetime.utcnow())
+    if not valid:
+        flash(_t('reset_invalid'), 'error')
+        return redirect(url_for('account.login'))
+
+    error = ''
+    if request.method == 'POST':
+        new = request.form.get('new') or ''
+        new2 = request.form.get('new2') or ''
+        if len(new) < settings.MIN_PASSWORD_LEN:
+            error = _t('flash_pw_short', n=settings.MIN_PASSWORD_LEN)
+        elif new != new2:
+            error = _t('flash_pw_mismatch')
+        else:
+            db.execute('UPDATE dg_users SET password_hash=%s, updated_at=NOW() WHERE id=%s',
+                       (generate_password_hash(new), row['user_id']))
+            db.execute('UPDATE dg_password_resets SET used=1 WHERE id=%s', (row['id'],))
+            logger.info('用户重置密码 user_id=%s', row['user_id'])
+            flash(_t('reset_done'), 'success')
+            return redirect(url_for('account.login'))
+
+    return render_template('account/reset.html', token=token, error=error)

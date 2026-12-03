@@ -168,6 +168,18 @@ CLOTH_SIZES = ['S', 'M', 'L', 'XL', 'XXL']
 SHOE_FACTORS = [1.00, 1.00, 1.00, 1.01, 1.01, 1.02, 1.02, 1.03, 1.04, 1.05, 1.07, 1.10]
 CLOTH_FACTORS = [0.96, 1.00, 1.04, 1.08, 1.12]
 
+# 尺码表（US → EU → CM；服饰 → 胸围/衣长）
+SHOE_GUIDE = [
+    ('US 6', 'EU 38', '24 cm'), ('US 7', 'EU 40', '25 cm'), ('US 8', 'EU 41', '26 cm'),
+    ('US 9', 'EU 42.5', '27 cm'), ('US 10', 'EU 44', '28 cm'), ('US 11', 'EU 45', '29 cm'),
+    ('US 12', 'EU 46', '30 cm'),
+]
+CLOTH_GUIDE = [
+    ('S', 'Chest 34-36 in', 'Length 27 in'), ('M', 'Chest 38-40 in', 'Length 28 in'),
+    ('L', 'Chest 42-44 in', 'Length 29 in'), ('XL', 'Chest 46-48 in', 'Length 30 in'),
+    ('XXL', 'Chest 50-52 in', 'Length 31 in'),
+]
+
 
 def category_kind(product):
     """判断是不是「衣物类」以及是哪一类：shoe / clothing / ''（不需要码数）"""
@@ -199,13 +211,18 @@ def size_variants(product):
         labels, factors = CLOTH_SIZES, CLOTH_FACTORS
 
     variants = []
-    for label, factor in zip(labels, factors):
+    seed = hashlib.sha1(('%s-sizes' % (product.get('id') or '')).encode('utf-8')).digest()
+    for index, (label, factor) in enumerate(zip(labels, factors)):
         item_price = round(base * factor, 2)
+        # 约 1/6 的码数缺货（按商品 id + 码数确定性生成，刷新不会变）
+        out = (seed[index % len(seed)] + index) % 6 == 0
         variants.append({
             'label': label,
             'price_usd': item_price,
             'total_usd': round(item_price + ship, 2),
             'factor': factor,
+            'stock': 0 if out else 1 + (seed[(index + 1) % len(seed)] + index) % 30,
+            'in_stock': not out,
         })
     return variants
 
@@ -223,4 +240,17 @@ def pick_variant(product, size_label=None):
         for variant in variants:
             if variant['label'].lower() == str(size_label).strip().lower():
                 return variant, variants
+    for variant in variants:
+        if variant['in_stock']:
+            return variant, variants
     return variants[0], variants
+
+
+def size_guide(product):
+    """码数对照表：鞋 US/EU/CM、服饰 S-XXL"""
+    kind = category_kind(product)
+    if kind == 'shoe':
+        return {'kind': 'shoe', 'rows': SHOE_GUIDE, 'headers': ('US', 'EU', 'Foot length')}
+    if kind == 'clothing':
+        return {'kind': 'clothing', 'rows': CLOTH_GUIDE, 'headers': ('Size', 'Chest', 'Length')}
+    return None
