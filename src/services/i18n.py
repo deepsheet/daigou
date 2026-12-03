@@ -20,7 +20,7 @@ STRINGS = {
         'home_eyebrow': 'US shelves vs China factory prices',
         'home_h1': 'Same product.<br>Half the price.',
         'home_sub': 'We match what you see in US stores with the identical item on Taobao and Pinduoduo, '
-                    'then show the landed cost in USD - shipping included.',
+                    'then show the landed cost in your currency - shipping included.',
         'home_search_ph': 'Search a product - sneakers, tote bag, earbuds...',
         'home_search_btn': 'Search',
         'home_scan_cta': 'Or just scan a photo',
@@ -96,7 +96,7 @@ STRINGS = {
         'hero_title': 'Snap it. Find it for less.',
         'hero_sub': 'Take a photo of anything you want to buy. We identify it, '
                     "search China's biggest marketplaces, and show you the lowest prices "
-                    'with an estimated landed cost in USD.',
+                    'with an estimated landed cost in your currency.',
         'hero_note': 'Demo data for now \u2014 prices and sellers are samples. '
                      'Live marketplace search is coming next.',
 
