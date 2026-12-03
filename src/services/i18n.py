@@ -915,3 +915,14 @@ REG_EMAIL_STRINGS = {
 }
 for _code, _extra in REG_EMAIL_STRINGS.items():
     STRINGS.setdefault(_code, {}).update(_extra)
+
+
+ORDER_DISPLAY_STRINGS = {
+    'en': {'order_details': 'Order details', 'order_refunded_amount': 'Amount refunded'},
+    'zh': {'order_details': '订单详情', 'order_refunded_amount': '退款金额'},
+    'es': {'order_details': 'Detalles del pedido', 'order_refunded_amount': 'Importe reembolsado'},
+    'fr': {'order_details': 'Détails de la commande', 'order_refunded_amount': 'Montant remboursé'},
+    'de': {'order_details': 'Bestelldetails', 'order_refunded_amount': 'Erstatteter Betrag'},
+}
+for _code, _extra in ORDER_DISPLAY_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)

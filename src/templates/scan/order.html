@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}{{ t('order_title') }} · {{ settings.SITE_NAME }}{% endblock %}
+{% block title %}{{ t('order_title') if order.status == 'paid' else t('order_details') }} · {{ settings.SITE_NAME }}{% endblock %}
 {% block content %}
 <div class="checkout-wrap">
     <section class="card order-card">
-        <div class="order-icon">✅</div>
-        <h1 class="page-title">{{ t('order_title') }}</h1>
+        {% set icons = {'paid': '✅', 'sourcing': '🧭', 'shipped': '📦', 'delivered': '🎉', 'cancelled': '⛔', 'refunded': '💸'} %}
+        <div class="order-icon">{{ icons.get(order.status, '✅') }}</div>
+        <h1 class="page-title">{{ t('order_title') if order.status == 'paid' else t('order_details') }}</h1>
         <p class="page-sub">{{ t('order_sub', email=masked_email) }}</p>
 
         <dl class="checkout-lines">
@@ -14,7 +15,7 @@
                 <dd><span class="pill pill-{{ 'ok' if order.status in ('paid','sourcing','shipped','delivered') else 'warn' }}">{{ t('status_' + order.status) }}</span></dd>
             </div>
             <div><dt>{{ t('order_masked_email') }}</dt><dd>{{ masked_email }}</dd></div>
-            <div class="checkout-total"><dt>{{ t('order_amount') }}</dt><dd>${{ '%.2f'|format(order.total_usd or 0) }}</dd></div>
+            <div class="checkout-total"><dt>{{ t('order_refunded_amount') if order.status == 'refunded' else t('order_amount') }}</dt><dd>${{ '%.2f'|format(order.total_usd or 0) }}</dd></div>
         </dl>
 
         {% if address_lines %}
