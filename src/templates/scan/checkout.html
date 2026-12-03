@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}{{ t('checkout_title') }} · {{ settings.SITE_NAME }}{% endblock %}
 {% block content %}
-{% set total = '$%.2f'|format(total_usd) %}
+{% set total = money(total_usd) %}
 <div class="checkout-wrap">
     <section class="card">
         <h1 class="page-title">{{ t('checkout_title') }}</h1>
@@ -19,11 +19,12 @@
         </div>
 
         <dl class="checkout-lines">
-            <div><dt>{{ t('checkout_item') }}</dt><dd>${{ '%.2f'|format(price_usd) }}</dd></div>
-            <div><dt>{{ t('checkout_shipping') }}</dt><dd>${{ '%.2f'|format(ship_usd) }}</dd></div>
+            <div><dt>{{ t('checkout_item') }}</dt><dd>{{ money(price_usd) }}</dd></div>
+            <div><dt>{{ t('checkout_shipping') }}</dt><dd>{{ money(ship_usd) }}</dd></div>
             {% if size_label %}<div><dt>{{ t('detail_size') }}</dt><dd>{{ size_label }}</dd></div>{% endif %}
             <div class="checkout-total"><dt>{{ t('checkout_total') }}</dt><dd>{{ total }}</dd></div>
         </dl>
+        <p class="hint tax-hint">{{ t('tax_hint') }}</p>
 
         {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
 

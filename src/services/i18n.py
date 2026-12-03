@@ -997,3 +997,75 @@ ADDR_PW_STRINGS = {
 }
 for _code, _extra in ADDR_PW_STRINGS.items():
     STRINGS.setdefault(_code, {}).update(_extra)
+
+
+TAX_STRINGS = {
+    'en': {'tax_hint': 'Duties and local taxes are not included; they may be collected on delivery.'},
+    'zh': {'tax_hint': '关税与当地税费不含在内，可能在签收时补收。'},
+    'es': {'tax_hint': 'Aranceles e impuestos locales no incluidos; pueden cobrarse en la entrega.'},
+    'fr': {'tax_hint': 'Droits et taxes locales non inclus ; ils peuvent être perçus à la livraison.'},
+    'de': {'tax_hint': 'Zölle und lokale Steuern sind nicht enthalten; sie können bei Lieferung anfallen.'},
+}
+for _code, _extra in TAX_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)
+
+
+RESULT_STRINGS = {
+    'en': {
+        'result_scan_at': 'Scanned at', 'result_items': '{n} items found',
+        'result_prices_note': 'Prices include estimated international shipping; refreshed just now.',
+        'result_share': 'Share', 'result_copied': 'Copied', 'result_empty': 'No products match these filters.',
+        'filter_platform': 'Platform', 'filter_all': 'All platforms',
+        'filter_min_price': 'Min price', 'filter_max_price': 'Max price', 'filter_min_sold': 'Min sold',
+        'filter_sort': 'Sort', 'filter_apply': 'Apply',
+        'sort_default': 'Best match', 'sort_price_asc': 'Price: low to high', 'sort_price_desc': 'Price: high to low',
+        'sort_sold': 'Best selling', 'sort_rating': 'Top rated',
+        'feedback_not_same': 'Not the same item', 'feedback_thanks': 'Thanks!',
+    },
+    'zh': {
+        'result_scan_at': '识图时间', 'result_items': '找到 {n} 件商品',
+        'result_prices_note': '价格含预估国际运费，刚刚刷新。',
+        'result_share': '分享', 'result_copied': '已复制', 'result_empty': '没有符合筛选条件的商品。',
+        'filter_platform': '平台', 'filter_all': '全部平台',
+        'filter_min_price': '最低价', 'filter_max_price': '最高价', 'filter_min_sold': '最低销量',
+        'filter_sort': '排序', 'filter_apply': '筛选',
+        'sort_default': '最佳匹配', 'sort_price_asc': '价格从低到高', 'sort_price_desc': '价格从高到低',
+        'sort_sold': '销量优先', 'sort_rating': '评分优先',
+        'feedback_not_same': '不是同款', 'feedback_thanks': '已反馈，谢谢',
+    },
+    'es': {
+        'result_scan_at': 'Escaneado el', 'result_items': '{n} artículos encontrados',
+        'result_prices_note': 'Los precios incluyen envío internacional estimado; actualizados ahora.',
+        'result_share': 'Compartir', 'result_copied': 'Copiado', 'result_empty': 'Ningún producto coincide con estos filtros.',
+        'filter_platform': 'Plataforma', 'filter_all': 'Todas',
+        'filter_min_price': 'Precio mín.', 'filter_max_price': 'Precio máx.', 'filter_min_sold': 'Ventas mín.',
+        'filter_sort': 'Ordenar', 'filter_apply': 'Aplicar',
+        'sort_default': 'Mejor coincidencia', 'sort_price_asc': 'Precio: menor a mayor', 'sort_price_desc': 'Precio: mayor a menor',
+        'sort_sold': 'Más vendidos', 'sort_rating': 'Mejor valorados',
+        'feedback_not_same': 'No es el mismo artículo', 'feedback_thanks': '¡Gracias!',
+    },
+    'fr': {
+        'result_scan_at': 'Scanné le', 'result_items': '{n} articles trouvés',
+        'result_prices_note': 'Les prix incluent une estimation du transport international ; actualisés à l’instant.',
+        'result_share': 'Partager', 'result_copied': 'Copié', 'result_empty': 'Aucun produit ne correspond à ces filtres.',
+        'filter_platform': 'Plateforme', 'filter_all': 'Toutes',
+        'filter_min_price': 'Prix min.', 'filter_max_price': 'Prix max.', 'filter_min_sold': 'Ventes min.',
+        'filter_sort': 'Trier', 'filter_apply': 'Appliquer',
+        'sort_default': 'Meilleure correspondance', 'sort_price_asc': 'Prix croissant', 'sort_price_desc': 'Prix décroissant',
+        'sort_sold': 'Meilleures ventes', 'sort_rating': 'Mieux notés',
+        'feedback_not_same': 'Pas le même article', 'feedback_thanks': 'Merci !',
+    },
+    'de': {
+        'result_scan_at': 'Gescannt am', 'result_items': '{n} Artikel gefunden',
+        'result_prices_note': 'Preise inkl. geschätztem internationalem Versand; gerade aktualisiert.',
+        'result_share': 'Teilen', 'result_copied': 'Kopiert', 'result_empty': 'Keine Produkte passen zu diesen Filtern.',
+        'filter_platform': 'Plattform', 'filter_all': 'Alle',
+        'filter_min_price': 'Min. Preis', 'filter_max_price': 'Max. Preis', 'filter_min_sold': 'Min. Verkäufe',
+        'filter_sort': 'Sortieren', 'filter_apply': 'Anwenden',
+        'sort_default': 'Beste Übereinstimmung', 'sort_price_asc': 'Preis aufsteigend', 'sort_price_desc': 'Preis absteigend',
+        'sort_sold': 'Bestseller', 'sort_rating': 'Bestbewertet',
+        'feedback_not_same': 'Nicht derselbe Artikel', 'feedback_thanks': 'Danke!',
+    },
+}
+for _code, _extra in RESULT_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)

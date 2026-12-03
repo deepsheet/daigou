@@ -275,6 +275,52 @@ python -m unittest tests.test_sources tests.test_p1 -v
 - 页面用 `utc_iso` 过滤器输出 ISO 时间，前端 `app.js` 按**浏览器本地时区**显示
 - worker 的阈值判断也统一用 UTC
 - 时区显示覆盖：订单时间线、账户中心（订单/识图记录/价格提醒）
+
+## P1 第二批：多币种 / 识图分享 / 筛选反馈 / 标题多语 / 后台
+
+### 汇率与多币种（P1-6）
+
+- `src/services/fx.py`：frankfurter.app 每日汇率（24h 缓存到 `userdata/cache/fx.json`，失败回落内置值）
+- 支持 USD / EUR / GBP / CAD，顶栏切换（`/currency/<code>`，写 session + cookie）
+- 首页、详情、结账、订单、搜索结果、账户中心全部按展示币种渲染
+- 订单记录下单时币种、汇率、本币金额（`dg_orders.currency/fx_rate/total_local`）
+- 结账页提示关税与当地税费不含在内
+
+### 交易邮件（P1-7）
+
+已在下单、状态变更（含 shipped）、超时提醒、价格提醒时发送；`console` / `smtp` 双后端，
+配置在 `config/mailconfig.py`，发送失败只记日志，不影响下单。
+
+### 识图结果页 / 分享 / 清理（P1-8）
+
+- 每次识图（含匿名）都写 `dg_scans`，生成只读分享页 `/scan/<scan_id>`
+- `/scan` 结果页可一键复制分享链接
+- `scripts/cleanup.py --days 30`：清理 30 天前的上传图片、识图 JSON、`dg_scans` 记录
+
+### 结果页可信度（P1-9）
+
+- 分享页支持筛选：平台 / 价格区间 / 最低销量 / 排序（价格、销量、评分）
+- 结果 `meta` 带 `fetched_at`（抓取时间）与币种
+- 每个商品有「不是同款」按钮，写 `dg_feedback`，为以后同款聚类积累标注
+
+### 标题多语化（P1-10）
+
+- `src/services/translate.py`：复用识图 provider 的 key，文本模型默认 `glm-4-flash`
+- 翻译结果存进商品快照 `title_i18n`（`dg_products.payload`），页面按语言取，失败回退英文
+- 批量脚本：`python scripts/translate_titles.py --limit 50`
+
+### 首页写入优化（P1-11）
+
+- 首页不再批量 `INSERT ... ON DUPLICATE KEY UPDATE`，只读 mock 数据 + 120 秒内存缓存
+- 详情页找不到快照时从橱窗兜底 `catalog.find_product()` 并记住，链接照常可用
+
+### 运营后台（P1-12）
+
+`/admin/`（仅 admin 角色）：
+- 今日识图数 / 订单数 / GMV / 总订单 / 用户数 / 反馈数
+- 订单列表（状态、关键词筛选）+ 直接改状态（发通知邮件）
+- 用户列表 + 禁用/启用（不能禁用自己或其他 admin）
+- 最近识图记录
 ## 首页（深色商城风格）
 
 `/` 是一屏深色商城首页，数据来自 `src/services/catalog.py` 的 `marketplace_feed()`：

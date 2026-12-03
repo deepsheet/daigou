@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} · {{ settings.SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="result-wrap">
+    <header class="result-head">
+        <p class="muted small">
+            {{ t('result_scan_at') }}
+            <time class="js-time" datetime="{{ record.created_at|utc_iso }}">{{ record.created_at.strftime('%Y-%m-%d %H:%M') if record.created_at else '' }} UTC</time>
+            · {{ record.mode }}
+        </p>
+        <h1 class="page-title">{{ title }}</h1>
+        <p class="muted small">{{ t('result_items', n=total_count) }} · {{ t('result_prices_note') }}</p>
+        <div class="share-row">
+            <input class="input" id="share-url" readonly value="{{ share_url }}">
+            <button class="btn btn-outline btn-sm" id="copy-share" type="button">{{ t('result_share') }}</button>
+        </div>
+    </header>
+
+    <form class="filters" method="get" action="{{ url_for('scan.scan_result', scan_id=record.scan_id) }}">
+        <label class="filter-field">
+            <span class="muted small">{{ t('filter_platform') }}</span>
+            <select class="select" name="platform">
+                <option value="">{{ t('filter_all') }}</option>
+                {% for code, name in [('taobao', 'Taobao'), ('pdd', 'Pinduoduo'), ('1688', '1688')] %}
+                <option value="{{ code }}" {% if filters.platform == code %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="filter-field">
+            <span class="muted small">{{ t('filter_min_price') }}</span>
+            <input class="input" type="number" name="pmin" step="0.01" min="0" value="{{ filters.pmin }}">
+        </label>
+        <label class="filter-field">
+            <span class="muted small">{{ t('filter_max_price') }}</span>
+            <input class="input" type="number" name="pmax" step="0.01" min="0" value="{{ filters.pmax }}">
+        </label>
+        <label class="filter-field">
+            <span class="muted small">{{ t('filter_min_sold') }}</span>
+            <input class="input" type="number" name="msold" step="1" min="0" value="{{ filters.msold }}">
+        </label>
+        <label class="filter-field">
+            <span class="muted small">{{ t('filter_sort') }}</span>
+            <select class="select" name="sort">
+                <option value="">{{ t('sort_default') }}</option>
+                <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>{{ t('sort_price_asc') }}</option>
+                <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>{{ t('sort_price_desc') }}</option>
+                <option value="sold_desc" {% if filters.sort == 'sold_desc' %}selected{% endif %}>{{ t('sort_sold') }}</option>
+                <option value="rating_desc" {% if filters.sort == 'rating_desc' %}selected{% endif %}>{{ t('sort_rating') }}</option>
+            </select>
+        </label>
+        <button class="btn btn-primary btn-sm" type="submit">{{ t('filter_apply') }}</button>
+    </form>
+
+    {% if products %}
+    <div class="product-grid">
+        {% for p in products %}
+        <article class="product-card{{ ' is-cheapest' if loop.first and not filters.sort }}">
+            {% if loop.first and not filters.sort %}<span class="ribbon">{{ t('badge_cheapest') }}</span>{% endif %}
+            <a class="product-thumb {{ 'platform-pdd' if p.platform == 'pdd' else 'platform-taobao' }}"
+               href="{{ url_for('scan.product_detail_page', product_id=p.id) }}">
+                <span class="thumb-fallback">{{ p.emoji }}</span>
+                <img class="thumb-photo" src="{{ p.image }}" alt="" loading="lazy" onerror="this.remove()">
+            </a>
+            <div class="product-body">
+                <div class="product-platform">
+                    <span class="tag {{ 'platform-pdd' if p.platform == 'pdd' else 'platform-taobao' }}">
+                        {{ p.platform_name_zh if ui_lang == 'zh' else p.platform_name }}
+                    </span>
+                    <span class="muted small">
+                        {{ p.seller_zh if ui_lang == 'zh' else (p.seller_en or p.seller_zh) }}
+                        · {{ p.rating }}★ · {{ '{:,}'.format(p.sold or 0) }} {{ t('label_sold') }}
+                    </span>
+                </div>
+                {% set p_title = p.title_zh if ui_lang == 'zh'
+                   else ((p.title_i18n or {}).get(ui_lang) or p.title_en or p.title_zh) %}
+                <h3 class="product-title">
+                    <a href="{{ url_for('scan.product_detail_page', product_id=p.id) }}">{{ p_title }}</a>
+                </h3>
+                <dl class="price-list">
+                    <div><dt>{{ t('label_item') }}</dt><dd>{{ money(p.price_usd) }}</dd></div>
+                    <div><dt>{{ t('label_shipping') }}</dt><dd>{{ money(p.ship_usd) }}</dd></div>
+                    <div class="price-total"><dt>{{ t('label_total') }}</dt><dd>{{ money(p.total_usd) }}</dd></div>
+                </dl>
+                <div class="card-actions">
+                    <a class="btn btn-primary btn-sm" href="{{ url_for('scan.checkout', product_id=p.id) }}">{{ t('pay_now') }}</a>
+                    <button class="btn btn-outline btn-sm feedback-btn" type="button"
+                            data-product="{{ p.id }}" data-scan="{{ record.scan_id }}">{{ t('feedback_not_same') }}</button>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">{{ t('result_empty') }}</p>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var copyBtn = document.getElementById('copy-share');
+    var shareInput = document.getElementById('share-url');
+    if (copyBtn && shareInput) {
+        copyBtn.addEventListener('click', function () {
+            shareInput.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            copyBtn.textContent = '{{ t('result_copied') }}';
+        });
+    }
+
+    var buttons = document.querySelectorAll('.feedback-btn');
+    for (var i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener('click', function () {
+            var btn = this;
+            fetch('{{ url_for('scan.feedback') }}', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'X-Requested-With': 'fetch'},
+                body: JSON.stringify({scan_id: btn.dataset.scan, product_id: btn.dataset.product, reason: 'not_same'})
+            }).then(function (r) { return r.json(); }).then(function (data) {
+                if (data.ok) {
+                    btn.disabled = true;
+                    btn.textContent = '{{ t('feedback_thanks') }}';
+                }
+            }).catch(function () {});
+        });
+    }
+})();
+</script>
+{% endblock %}

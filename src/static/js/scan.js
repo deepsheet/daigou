@@ -9,6 +9,11 @@
     var cfg = {
         lang: root.dataset.lang || 'en',
         maxMb: parseFloat(root.dataset.maxMb || '10'),
+        currencySymbol: root.dataset.currencySymbol || '$',
+        currencyRate: parseFloat(root.dataset.currencyRate || '1'),
+        currencyDecimals: parseInt(root.dataset.currencyDecimals || '2', 10),
+        msgShare: root.dataset.msgShare || 'Share',
+        msgCopied: root.dataset.msgCopied || 'Copied',
         status: {
             uploading: root.dataset.statusUploading,
             analyzing: root.dataset.statusAnalyzing,
@@ -37,6 +42,11 @@
             noteFallback: root.dataset.noteFallback
         }
     };
+
+    function money(usd) {
+        var value = (parseFloat(usd) || 0) * cfg.currencyRate;
+        return cfg.currencySymbol + value.toFixed(cfg.currencyDecimals);
+    }
 
     var dropzone = document.getElementById('dropzone');
     var previewWrap = document.getElementById('preview-wrap');
@@ -206,7 +216,9 @@
 
         var grid = document.getElementById('product-grid');
         grid.innerHTML = products.map(function (p) {
-            var title = cfg.lang === 'zh' ? p.title_zh : (p.title_en || p.title_zh);
+            var title = cfg.lang === 'zh'
+                ? p.title_zh
+                : ((p.title_i18n && p.title_i18n[cfg.lang]) || p.title_en || p.title_zh);
             var seller = cfg.lang === 'zh' ? (p.seller_zh || p.seller_en) : (p.seller_en || p.seller_zh);
             var platformClass = p.platform === 'pdd' ? 'platform-pdd' : 'platform-taobao';
             var platformName = cfg.lang === 'zh' ? (p.platform_name_zh || p.platform_name) : p.platform_name;
@@ -230,9 +242,9 @@
                             esc((cfg.labels.detailBase || '/product/').replace('__ID__', p.id)) + '">' +
                             esc(title) + '</a></h3>' +
                         '<dl class="price-list">' +
-                            '<div><dt>' + esc(cfg.labels.item) + '</dt><dd>$' + p.price_usd.toFixed(2) + '</dd></div>' +
-                            '<div><dt>' + esc(cfg.labels.shipping) + '</dt><dd>$' + p.ship_usd.toFixed(2) + '</dd></div>' +
-                            '<div class="price-total"><dt>' + esc(cfg.labels.total) + '</dt><dd>$' + p.total_usd.toFixed(2) + '</dd></div>' +
+                            '<div><dt>' + esc(cfg.labels.item) + '</dt><dd>' + money(p.price_usd) + '</dd></div>' +
+                            '<div><dt>' + esc(cfg.labels.shipping) + '</dt><dd>' + money(p.ship_usd) + '</dd></div>' +
+                            '<div class="price-total"><dt>' + esc(cfg.labels.total) + '</dt><dd>' + money(p.total_usd) + '</dd></div>' +
                         '</dl>' +
                         '<a class="btn btn-primary btn-sm product-cta" href="' +
                             esc((cfg.labels.checkoutBase || '/checkout/').replace('__ID__', p.id)) + '">' +
@@ -243,6 +255,13 @@
         }).join('');
 
         show(resultBox, true);
+
+        var shareRow = document.getElementById('result-share');
+        var shareInput = document.getElementById('share-url-input');
+        if (shareRow && shareInput && result.scan_id) {
+            shareInput.value = location.origin + '/scan/' + result.scan_id;
+            show(shareRow, true);
+        }
     }
 
     /* ---------- 事件绑定 ---------- */
@@ -253,6 +272,17 @@
             input.value = '';
         });
     });
+
+    var copyShare = document.getElementById('copy-share-link');
+    if (copyShare) {
+        copyShare.addEventListener('click', function () {
+            var input = document.getElementById('share-url-input');
+            if (!input) return;
+            input.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            copyShare.textContent = cfg.msgCopied;
+        });
+    }
 
     if (retryBtn) {
         retryBtn.addEventListener('click', function () {

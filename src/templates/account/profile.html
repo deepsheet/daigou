@@ -51,7 +51,7 @@
                 </div>
                 <span class="account-item-side">
                     <span class="pill pill-ok">{{ status_labels.get(o.status, o.status) }}</span>
-                    <strong>${{ '%.2f'|format(o.total_usd or 0) }}</strong>
+                    <strong>{{ money_in(o.total_local or o.total_usd or 0, o.currency or 'USD') }}</strong>
                 </span>
             </li>
             {% endfor %}
@@ -100,7 +100,7 @@
                     <a class="favorite-title" href="{{ url_for('scan.product_detail_page', product_id=item.id) }}">
                         {{ item.title_zh if ui_lang == 'zh' else (item.title_en or item.title_zh) }}
                     </a>
-                    <span class="muted small">{{ item.platform_name }} · ${{ '%.2f'|format(item.total_usd or 0) }}</span>
+                    <span class="muted small">{{ item.platform_name }} · {{ money(item.total_usd or 0) }}</span>
                     <form method="post" action="{{ url_for('scan.favorite', product_id=item.id) }}">
                         <button class="btn btn-outline btn-sm" type="submit">{{ t('favorite_remove') }}</button>
                     </form>

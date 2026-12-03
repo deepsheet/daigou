@@ -125,3 +125,28 @@ def favorite_ids(user_id, product_ids):
     )
     owned = {row['product_id'] for row in rows}
     return {pid for pid in product_ids if pid in owned}
+
+def get_scan(scan_id):
+    """按 scan_id 取一条识图记录（分享页用）"""
+    row = db.query_one(
+        'SELECT scan_id, user_id, mode, detected, products, image, created_at '
+        'FROM dg_scans WHERE scan_id=%s', (scan_id,)
+    )
+    if not row:
+        return None
+    try:
+        detected = json.loads(row['detected'] or '{}')
+    except (TypeError, ValueError):
+        detected = {}
+    try:
+        products = json.loads(row['products'] or '[]')
+    except (TypeError, ValueError):
+        products = []
+    return {
+        'scan_id': row['scan_id'],
+        'mode': row['mode'],
+        'detected': detected,
+        'products': products,
+        'image': row['image'],
+        'created_at': row['created_at'],
+    }

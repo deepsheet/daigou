@@ -15,7 +15,12 @@
                 <dd><span class="pill pill-{{ 'ok' if order.status in ('paid','sourcing','shipped','delivered') else 'warn' }}">{{ t('status_' + order.status) }}</span></dd>
             </div>
             <div><dt>{{ t('order_masked_email') }}</dt><dd>{{ masked_email }}</dd></div>
-            <div class="checkout-total"><dt>{{ t('order_refunded_amount') if order.status == 'refunded' else t('order_amount') }}</dt><dd>${{ '%.2f'|format(order.total_usd or 0) }}</dd></div>
+            <div class="checkout-total"><dt>{{ t('order_refunded_amount') if order.status == 'refunded' else t('order_amount') }}</dt>
+                <dd>{{ money_in(order.total_local or order.total_usd or 0, order.currency or 'USD') }}
+                    {% if order.currency and order.currency != 'USD' %}
+                    <span class="muted small">({{ money(order.total_usd or 0) }} USD)</span>
+                    {% endif %}
+                </dd></div>
         </dl>
 
         {% if address_lines %}

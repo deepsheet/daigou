@@ -25,7 +25,7 @@ MAX_RECENT = 120
 EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$')
 
 # 结账只需要这些字段，避免把整条商品都塞进 session
-KEEP_FIELDS = ('id', 'title_zh', 'title_en', 'image', 'emoji', 'platform', 'platform_name',
+KEEP_FIELDS = ('id', 'title_zh', 'title_en', 'title_i18n', 'image', 'emoji', 'platform', 'platform_name',
                'platform_name_zh', 'price_usd', 'ship_usd', 'total_usd', 'seller_en', 'seller_zh',
                'rating', 'sold')
 
@@ -176,14 +176,16 @@ def new_order_no():
 
 
 def create_order(product, email, user_id=None, note='', size_label='',
-                 price_usd=None, ship_usd=None, total_usd=None, address=None):
+                 price_usd=None, ship_usd=None, total_usd=None, address=None,
+                 currency='USD', fx_rate=1.0):
     """写一条订单（演示支付：直接 paid），并记录第一条状态事件"""
     order_no = new_order_no()
     address_json = json.dumps(address, ensure_ascii=False) if address else None
     db.insert(
         'INSERT INTO dg_orders (order_no, user_id, email, address, product_id, title, platform, image, '
-        'price_usd, ship_usd, total_usd, size_label, status, status_updated_at, note, created_at, paid_at) '
-        'VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), %s, NOW(), NOW())',
+        'price_usd, ship_usd, total_usd, currency, fx_rate, total_local, size_label, status, '
+        'status_updated_at, note, created_at, paid_at) '
+        'VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), %s, NOW(), NOW())',
         (
             order_no, user_id, email, address_json, product['id'],
             product.get('title_en') or product.get('title_zh') or '',
@@ -191,6 +193,8 @@ def create_order(product, email, user_id=None, note='', size_label='',
             price_usd if price_usd is not None else (product.get('price_usd') or 0),
             ship_usd if ship_usd is not None else (product.get('ship_usd') or 0),
             total_usd if total_usd is not None else (product.get('total_usd') or 0),
+            (currency or 'USD')[:3].upper(), float(fx_rate or 1),
+            round((total_usd if total_usd is not None else (product.get('total_usd') or 0)) * float(fx_rate or 1), 2),
             (size_label or '')[:16], 'paid', note,
         ),
     )

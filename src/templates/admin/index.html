@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Admin · {{ settings.SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="admin-wrap">
+    <header class="account-head">
+        <h1 class="page-title">Admin</h1>
+        <p class="muted small">Operations dashboard</p>
+    </header>
+
+
+    <section class="admin-stats">
+        <div class="stat-card"><span class="muted small">Scans today</span><b>{{ stats.scans_today }}</b></div>
+        <div class="stat-card"><span class="muted small">Orders today</span><b>{{ stats.orders_today }}</b></div>
+        <div class="stat-card"><span class="muted small">GMV today</span><b>${{ '%.2f'|format(stats.gmv_today or 0) }}</b></div>
+        <div class="stat-card"><span class="muted small">Orders total</span><b>{{ stats.orders_total }}</b></div>
+        <div class="stat-card"><span class="muted small">Users</span><b>{{ stats.users_total }}</b></div>
+        <div class="stat-card"><span class="muted small">Feedback</span><b>{{ stats.feedback_total }}</b></div>
+    </section>
+
+    <section class="card">
+        <div class="admin-section-head">
+            <h2>Orders</h2>
+            <form class="admin-filter" method="get" action="{{ url_for('admin.dashboard') }}">
+                <select class="select" name="status">
+                    <option value="">All statuses</option>
+                    {% for s in ['paid','sourcing','shipped','delivered','cancelled','refunded'] %}
+                    <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+                <input class="input" name="q" value="{{ q }}" placeholder="order no / email / title">
+                <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+            </form>
+        </div>
+
+        {% if order_rows %}
+        <div class="table-scroll">
+        <table class="table admin-table">
+            <thead>
+                <tr><th>Order</th><th>Email</th><th>Item</th><th>Total</th><th>Status</th><th>Created (UTC)</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for o in order_rows %}
+                <tr>
+                    <td class="mono"><a href="{{ url_for('scan.order', order_no=o.order_no) }}">{{ o.order_no }}</a></td>
+                    <td>{{ o.email }}</td>
+                    <td>{{ o.title }}{% if o.size_label %} · {{ o.size_label }}{% endif %}</td>
+                    <td>${{ '%.2f'|format(o.total_usd or 0) }}</td>
+                    <td><span class="pill {{ 'pill-ok' if o.status in ('paid','sourcing','shipped','delivered') else 'pill-warn' }}">{{ o.status }}</span></td>
+                    <td class="muted small">{{ o.created_at.strftime('%Y-%m-%d %H:%M') if o.created_at else '' }}</td>
+                    <td>
+                        {% if next_statuses[o.order_no] %}
+                        <form class="inline-form" method="post" action="{{ url_for('admin.order_status', order_no=o.order_no) }}">
+                            <select class="select select-sm" name="status">
+                                {% for s in next_statuses[o.order_no] %}
+                                <option value="{{ s }}">{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                            <button class="btn btn-outline btn-sm" type="submit">Go</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}
+        <p class="empty">No orders.</p>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <h2>Users</h2>
+        <div class="table-scroll">
+        <table class="table admin-table">
+            <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Created (UTC)</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.id }}</td>
+                    <td>{{ u.username }}</td>
+                    <td>{{ u.email or '—' }}</td>
+                    <td>{{ u.role }}</td>
+                    <td><span class="pill {{ 'pill-ok' if u.status == 1 else 'pill-warn' }}">{{ 'active' if u.status == 1 else 'disabled' }}</span></td>
+                    <td class="muted small">{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '' }}</td>
+                    <td>
+                        {% if u.role != 'admin' %}
+                        <form class="inline-form" method="post" action="{{ url_for('admin.user_toggle', user_id=u.id) }}">
+                            <button class="btn btn-outline btn-sm" type="submit">{{ 'Disable' if u.status == 1 else 'Enable' }}</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Recent scans</h2>
+        {% if scans %}
+        <ul class="account-list">
+            {% for s in scans %}
+            <li class="account-item">
+                <div class="account-item-body">
+                    <strong><a href="{{ url_for('scan.scan_result', scan_id=s.scan_id) }}">{{ s.title }}</a></strong>
+                    <span class="muted small">{{ s.scan_id }} · {{ s.mode }} · <time class="js-time" datetime="{{ s.created_at|utc_iso }}">{{ s.created_at.strftime('%Y-%m-%d %H:%M') if s.created_at else '' }} UTC</time></span>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty">No scans yet.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

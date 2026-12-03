@@ -61,8 +61,8 @@
                         </span>
                         <span class="deal-title">{{ item.title_zh if ui_lang == 'zh' else item.title_en }}</span>
                         <span class="deal-prices">
-                            <span class="price-us"><i>{{ t('home_us_retail') }}</i><s>${{ '%.2f'|format(item.overseas_usd) }}</s></span>
-                            <span class="price-cn"><i>{{ t('home_cn_landed') }}</i><b>${{ '%.2f'|format(item.total_usd) }}</b></span>
+                            <span class="price-us"><i>{{ t('home_us_retail') }}</i><s>{{ money(item.overseas_usd) }}</s></span>
+                            <span class="price-cn"><i>{{ t('home_cn_landed') }}</i><b>{{ money(item.total_usd) }}</b></span>
                         </span>
                         <span class="deal-hint">{{ t('home_detail') }}</span>
                     </span>

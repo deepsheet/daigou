@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 import redis
-from flask import Flask, jsonify, render_template, request, session, url_for
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 from src.common import auth, db
 from src.common.utils import fmt_date, fmt_time
@@ -95,11 +95,19 @@ def inject_ui_lang():
         session['lang'] = i18n.normalize(requested)
     lang = i18n.detect_lang(session.get('lang'), request.cookies.get('lang'))
 
+    from src.services import fx
+
     def lang_url(code):
         """当前页面切到另一种语言：路径参数（如 product_id）+ 查询参数都要保留"""
         args = dict(request.view_args or {})
         args.update(request.args.to_dict())
         args['lang'] = code
+        return url_for(request.endpoint or 'home.index', **args)
+
+    def currency_url(code):
+        args = dict(request.view_args or {})
+        args.update(request.args.to_dict())
+        args['currency'] = code
         return url_for(request.endpoint or 'home.index', **args)
 
     return {
@@ -109,6 +117,14 @@ def inject_ui_lang():
         'lang_url': lang_url,
         'other_lang': 'zh' if lang == 'en' else 'en',
         'google_enabled': google_oauth.is_configured(),
+        'currency': fx.display_currency(),
+        'currency_symbol': fx.symbol(fx.display_currency()),
+        'currency_rate': fx.rate(fx.display_currency()),
+        'currency_decimals': fx.decimals(fx.display_currency()),
+        'money_in': fx.money,
+        'currencies': [(code, info['symbol'], info['name']) for code, info in fx.SUPPORTED.items()],
+        'currency_url': currency_url,
+        'money': fx.format_amount,
     }
 
 # ============================================================
@@ -131,6 +147,7 @@ from src.home import home_bp  # noqa: E402
 from src.account import account_bp  # noqa: E402
 from src.scan import scan_bp  # noqa: E402
 from src.legal import legal_bp  # noqa: E402
+from src.admin import admin_bp  # noqa: E402
 from src.account.google import google_bp  # noqa: E402
 
 app.register_blueprint(home_bp)
@@ -147,6 +164,7 @@ def utc_iso(value):
 
 app.register_blueprint(scan_bp)
 app.register_blueprint(legal_bp)
+app.register_blueprint(admin_bp, url_prefix='/admin')
 app.register_blueprint(google_bp, url_prefix='/account')
 logger.info('业务模块注册完成')
 
@@ -167,6 +185,16 @@ def health():
     return jsonify(status='ok', service=settings.SITE_NAME_EN, db=db_ok, vision=vision_mode)
 
 
+@app.route('/currency/<code>')
+def switch_currency(code):
+    from src.services import fx
+    fx.set_display_currency(code)
+    target = request.args.get('next') or request.referrer or url_for('home.index')
+    if not str(target).startswith('/') and not str(target).startswith(request.host_url):
+        target = url_for('home.index')
+    return redirect(target)
+
+
 @app.after_request
 def persist_lang(response):
     """HTML 不缓存（避免切语言后看到旧页面），并把语言写进 cookie 兜底"""
@@ -175,6 +203,9 @@ def persist_lang(response):
     lang = session.get('lang')
     if lang and request.cookies.get('lang') != lang:
         response.set_cookie('lang', lang, max_age=60 * 60 * 24 * 180, samesite='Lax')
+    currency = session.get('currency')
+    if currency and request.cookies.get('currency') != currency:
+        response.set_cookie('currency', currency, max_age=60 * 60 * 24 * 180, samesite='Lax')
     return response
 
 

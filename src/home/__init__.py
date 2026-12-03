@@ -4,7 +4,7 @@
 
 from flask import Blueprint, render_template
 
-from src.services import catalog, orders
+from src.services import catalog
 
 home_bp = Blueprint('home', __name__)
 
@@ -12,6 +12,4 @@ home_bp = Blueprint('home', __name__)
 @home_bp.route('/')
 def index():
     rows = catalog.marketplace_feed(per_row=8)
-    for row in rows:
-        orders.remember(row['products'])
     return render_template('home/landing.html', rows=rows)

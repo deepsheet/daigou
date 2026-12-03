@@ -16,6 +16,11 @@
 
 <div id="scanner"
      data-lang="{{ lang }}"
+     data-currency-symbol="{{ currency_symbol }}"
+     data-currency-rate="{{ currency_rate }}"
+     data-currency-decimals="{{ currency_decimals }}"
+     data-msg-share="{{ t('result_share') }}"
+     data-msg-copied="{{ t('result_copied') }}"
      data-max-mb="{{ max_mb }}"
      data-status-uploading="{{ t('status_uploading') }}"
      data-status-analyzing="{{ t('status_analyzing') }}"
@@ -88,6 +93,11 @@
         <p class="muted small">{{ t('results_sub') }}</p>
 
         <div class="product-grid" id="product-grid"></div>
+
+        <div class="share-row" id="result-share" hidden>
+            <input class="input" id="share-url-input" readonly>
+            <button class="btn btn-outline btn-sm" id="copy-share-link" type="button">{{ t('result_share') }}</button>
+        </div>
 
         <div class="result-notes">
             <p class="muted small">{{ t('note_fx', rate=usd_cny) }}</p>

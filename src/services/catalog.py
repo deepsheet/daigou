@@ -13,6 +13,7 @@
 """
 
 import hashlib
+import time
 
 from config import settings
 from src.logger import logger
@@ -132,8 +133,17 @@ def _overseas_price(row):
     return round(int(raw) + 0.99, 2)
 
 
-def marketplace_feed(per_row=8):
-    """首页三排橱窗：固定用 mock 数据（展示用，避免真实源抖动导致首页跳动）"""
+_FEED_CACHE = {'ts': 0.0, 'data': None, 'per_row': 0}
+_FEED_TTL = 120
+
+
+def marketplace_feed(per_row=8, use_cache=True):
+    """首页三排橱窗：固定用 mock 数据；带短缓存，避免每次访问都重新生成"""
+    now = time.time()
+    if (use_cache and _FEED_CACHE['data'] is not None
+            and _FEED_CACHE['per_row'] == per_row
+            and now - _FEED_CACHE['ts'] < _FEED_TTL):
+        return _FEED_CACHE['data']
     mock = MockSource()
     rows = []
     for key, title_en, title_zh in HOME_ROWS:
@@ -144,4 +154,16 @@ def marketplace_feed(per_row=8):
             item['save_usd'] = round(overseas - item['total_usd'], 2)
             item['save_pct'] = int(round((1 - item['total_usd'] / overseas) * 100))
         rows.append({'key': key, 'title_en': title_en, 'title_zh': title_zh, 'products': items})
+    _FEED_CACHE.update({'ts': now, 'data': rows, 'per_row': per_row})
     return rows
+
+
+def find_product(product_id):
+    """按 id 在首页橱窗里找商品（首页不再写库后，详情页用它兜底）"""
+    if not product_id:
+        return None
+    for row in marketplace_feed():
+        for item in row['products']:
+            if item['id'] == product_id:
+                return item
+    return None

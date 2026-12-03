@@ -16,10 +16,10 @@
             </div>
 
             <div class="detail-price">
-                <span class="detail-price-total" id="detail-total">${{ '%.2f'|format(total_usd) }}</span>
+                <span class="detail-price-total" id="detail-total">{{ money(total_usd) }}</span>
                 <span class="muted small">
-                    <span id="detail-item">${{ '%.2f'|format(price_usd) }}</span>
-                    + ${{ '%.2f'|format(ship_usd) }} {{ t('checkout_shipping')|lower }}
+                    <span id="detail-item">{{ money(price_usd) }}</span>
+                    + {{ money(ship_usd) }} {{ t('checkout_shipping')|lower }}
                 </span>
             </div>
 
@@ -29,7 +29,8 @@
                     <span class="size-title">{{ t('detail_size') }}</span>
                     <span class="muted small">{{ t('detail_size_note') }}</span>
                 </div>
-                <div class="size-list" role="radiogroup" aria-label="{{ t('detail_size') }}">
+                <div class="size-list" role="radiogroup" aria-label="{{ t('detail_size') }}"
+                 data-symbol="{{ currency_symbol }}" data-rate="{{ currency_rate }}" data-decimals="{{ currency_decimals }}">
                     {% for v in sizes %}
                     <a class="size-chip{{ ' is-active' if selected_size and v.label == selected_size.label }}"
                        href="?size={{ v.label|urlencode }}"
@@ -76,10 +77,10 @@
         <p class="muted small">{{ t('detail_history_sub', months=months) }}</p>
 
         <div class="price-stats">
-            <div><span>{{ t('detail_current') }}</span><b>${{ '%.2f'|format(stats.current) }}</b></div>
-            <div><span>{{ t('detail_low') }}</span><b>${{ '%.2f'|format(stats.low) }}</b></div>
-            <div><span>{{ t('detail_high') }}</span><b>${{ '%.2f'|format(stats.high) }}</b></div>
-            <div><span>{{ t('detail_avg') }}</span><b>${{ '%.2f'|format(stats.avg) }}</b></div>
+            <div><span>{{ t('detail_current') }}</span><b>{{ money(stats.current) }}</b></div>
+            <div><span>{{ t('detail_low') }}</span><b>{{ money(stats.low) }}</b></div>
+            <div><span>{{ t('detail_high') }}</span><b>{{ money(stats.high) }}</b></div>
+            <div><span>{{ t('detail_avg') }}</span><b>{{ money(stats.avg) }}</b></div>
         </div>
 
         <svg class="price-chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}"
@@ -98,7 +99,7 @@
             <path d="{{ chart.line }}" class="chart-line"/>
             {% for p in chart.points %}
             <circle cx="{{ p.x }}" cy="{{ p.y }}" r="3" class="chart-dot">
-                <title>{{ p.label }} · ${{ '%.2f'|format(p.price) }}</title>
+                <title>{{ p.label }} · {{ money(p.price) }}</title>
             </circle>
             {% endfor %}
             {% for lbl in chart.x_labels %}
@@ -106,9 +107,9 @@
                   text-anchor="middle">{{ lbl.label }}</text>
             {% endfor %}
             <text x="{{ chart.pad_x - 6 }}" y="{{ chart.pad_y + 4 }}" class="chart-label"
-                  text-anchor="end">${{ '%.0f'|format(chart.high) }}</text>
+                  text-anchor="end">{{ money(chart.high) }}</text>
             <text x="{{ chart.pad_x - 6 }}" y="{{ chart.base_y }}" class="chart-label"
-                  text-anchor="end">${{ '%.0f'|format(chart.low) }}</text>
+                  text-anchor="end">{{ money(chart.low) }}</text>
         </svg>
 
         <p class="muted small saved-line">{{ saved }}</p>
@@ -144,6 +145,12 @@
     var block = document.querySelector('.size-block');
     if (!block) return;
 
+    var list = block.querySelector('.size-list');
+    var symbol = (list && list.dataset.symbol) || '$';
+    var rate = parseFloat((list && list.dataset.rate) || '1');
+    var decimals = parseInt((list && list.dataset.decimals) || '2', 10);
+    function money(usd) { return symbol + ((parseFloat(usd) || 0) * rate).toFixed(decimals); }
+
     var totalEl = document.getElementById('detail-total');
     var itemEl = document.getElementById('detail-item');
     var payEl = document.getElementById('detail-pay');
@@ -162,8 +169,8 @@
         chip.classList.add('is-active');
         chip.setAttribute('aria-checked', 'true');
 
-        if (totalEl) totalEl.textContent = '$' + chip.dataset.total;
-        if (itemEl) itemEl.textContent = '$' + chip.dataset.price;
+        if (totalEl) totalEl.textContent = money(chip.dataset.total);
+        if (itemEl) itemEl.textContent = money(chip.dataset.price);
         if (payEl && base) payEl.href = base + '?size=' + encodeURIComponent(chip.dataset.size);
     });
 })();

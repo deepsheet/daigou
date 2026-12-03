@@ -38,6 +38,7 @@ TABLES = [
     'dg_favorites',
     'dg_price_alerts',
     'dg_addresses',
+    'dg_feedback',
 ]
 
 DDL = """
@@ -73,6 +74,9 @@ CREATE TABLE IF NOT EXISTS dg_orders (
   price_usd DECIMAL(10,2) NOT NULL DEFAULT 0,
   ship_usd DECIMAL(10,2) NOT NULL DEFAULT 0,
   total_usd DECIMAL(10,2) NOT NULL DEFAULT 0,
+  currency VARCHAR(3) NOT NULL DEFAULT 'USD',
+  fx_rate DECIMAL(12,6) NOT NULL DEFAULT 1,
+  total_local DECIMAL(10,2) NOT NULL DEFAULT 0,
   size_label VARCHAR(16) NOT NULL DEFAULT '',
   status VARCHAR(16) NOT NULL DEFAULT 'paid',
   status_updated_at DATETIME NULL,
@@ -152,6 +156,16 @@ CREATE TABLE IF NOT EXISTS dg_addresses (
   updated_at DATETIME,
   KEY idx_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+CREATE TABLE IF NOT EXISTS dg_feedback (
+  id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  scan_id VARCHAR(32) NOT NULL DEFAULT '',
+  product_id VARCHAR(32) NOT NULL DEFAULT '',
+  user_id INT UNSIGNED NULL,
+  reason VARCHAR(32) NOT NULL DEFAULT 'not_same',
+  created_at DATETIME,
+  KEY idx_scan (scan_id),
+  KEY idx_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 """
 
 # 老库升级：缺哪列补哪列（幂等，可重复执行）
@@ -167,6 +181,12 @@ ORDER_MIGRATIONS = [
      "ALTER TABLE dg_orders ADD COLUMN size_label VARCHAR(16) NOT NULL DEFAULT '' AFTER total_usd"),
     ('dg_orders', 'address',
      "ALTER TABLE dg_orders ADD COLUMN address LONGTEXT NULL AFTER email"),
+    ('dg_orders', 'currency',
+     "ALTER TABLE dg_orders ADD COLUMN currency VARCHAR(3) NOT NULL DEFAULT 'USD' AFTER total_usd"),
+    ('dg_orders', 'fx_rate',
+     "ALTER TABLE dg_orders ADD COLUMN fx_rate DECIMAL(12,6) NOT NULL DEFAULT 1 AFTER currency"),
+    ('dg_orders', 'total_local',
+     "ALTER TABLE dg_orders ADD COLUMN total_local DECIMAL(10,2) NOT NULL DEFAULT 0 AFTER fx_rate"),
     ('dg_orders', 'status_updated_at',
      "ALTER TABLE dg_orders ADD COLUMN status_updated_at DATETIME NULL AFTER status"),
 ]

@@ -18,9 +18,10 @@ from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template
 
 from config import settings
 from src.logger import logger
+from src.common import db
 from src.common.auth import admin_required, login_required
 from src.common.utils import spawn_background
-from src.services import addresses, alerts, catalog, fx, i18n, library, notifications, orders, product_detail, vision
+from src.services import addresses, alerts, catalog, fx, i18n, library, notifications, orders, product_detail, translate, vision
 
 scan_bp = Blueprint('scan', __name__)
 
@@ -114,9 +115,11 @@ def _payload(scan_id, mode, detected, products, elapsed=0.0, image_kb=0.0):
         'meta': {
             'elapsed': elapsed,
             'usd_cny': fx.usd_cny(),
-            'currency': 'USD',
+            'currency': fx.display_currency(),
+            'fx_rate': fx.rate(fx.display_currency()),
+            'fetched_at': datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
             'image_kb': image_kb,
-            'catalog': 'mock',
+            'catalog': (catalog.catalog_status() or {}).get('mode', 'mock'),
         },
     }
 
@@ -232,9 +235,8 @@ def api_scan():
     orders.remember(products)
     payload = _payload(scan_id, mode, detected, products, elapsed, round(size / 1024, 1))
     _save_record(scan_id, payload)
-    if g.get('user'):
-        library.save_scan(scan_id, g.user['id'], mode, detected, products,
-                          products[0]['image'] if products else '')
+    library.save_scan(scan_id, (g.get('user') or {}).get('id'), mode, detected, products,
+                      products[0]['image'] if products else '')
     logger.info(
         '识图完成 scan_id=%s mode=%s category=%s products=%d elapsed=%ss',
         scan_id, payload['mode'], detected.get('category'), len(products), elapsed,
@@ -314,6 +316,7 @@ def checkout(product_id):
                 order_no = orders.create_order(
                     product, email, user_id=(user or {}).get('id'), size_label=size_label,
                     price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd, address=address,
+                    currency=fx.display_currency(), fx_rate=fx.rate(fx.display_currency()),
                 )
                 access = session.get('order_access') or []
                 access.append(order_no)
@@ -324,7 +327,7 @@ def checkout(product_id):
     return _render(
         lang, 'scan/checkout.html',
         product=product, email=email, error=error,
-        title=(product.get('title_zh') if lang == 'zh' else product.get('title_en')) or product.get('title_en') or '',
+        title=translate.localize(product, lang),
         platform=(product.get('platform_name_zh') if lang == 'zh' else product.get('platform_name')) or '',
         sizes=size_variants, selected_size=selected_size, size_label=size_label,
         price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd,
@@ -410,6 +413,11 @@ def favorite(product_id):
     """收藏 / 取消收藏（详情页按钮 + 结果页心跳）"""
     product = orders.lookup(product_id)
     if not product:
+        # 首页不再批量写库，这里从橱窗数据里兜底找到并记住
+        product = catalog.find_product(product_id)
+        if product:
+            orders.remember([product])
+    if not product:
         abort(404)
     added = library.toggle_favorite(g.user['id'], product_id, product)
     wants_json = (request.headers.get('X-Requested-With') == 'fetch'
@@ -431,10 +439,15 @@ def product_detail_page(product_id):
 
     product = orders.lookup(product_id)
     if not product:
+        # 首页不再批量写库：从橱窗数据里兜底找到并记住
+        product = catalog.find_product(product_id)
+        if product:
+            orders.remember([product])
+    if not product:
         logger.info('详情页找不到商品 product_id=%s（session 过期？）', product_id)
         return redirect(url_for('home.index'))
 
-    title = (product.get('title_zh') if lang == 'zh' else product.get('title_en')) or product.get('title_en') or ''
+    title = translate.localize(product, lang)
     platform = (product.get('platform_name_zh') if lang == 'zh' else product.get('platform_name')) or ''
 
     history = product_detail.price_history(product)
@@ -461,7 +474,8 @@ def product_detail_page(product_id):
         price_usd=price_usd, ship_usd=ship_usd, total_usd=total_usd,
         desc_p1=i18n.t(lang, 'detail_desc_p1', title=title, platform=platform),
         desc_p2=i18n.t(lang, 'detail_desc_p2'),
-        saved=i18n.t(lang, 'detail_saved', amount='$%.2f' % max(0, stats['high'] - stats['current'])),
+        saved=i18n.t(lang, 'detail_saved',
+                    amount=fx.format_amount(max(0, stats['high'] - stats['current']))),
         months=len(history),
     )
 
@@ -519,3 +533,97 @@ def alert_cancel(alert_id):
     flash(i18n.t(lang, 'alert_cancelled') if ok else i18n.t(lang, 'alert_bad_email'),
           'success' if ok else 'error')
     return redirect(url_for('account.profile', tab='alerts', lang=lang))
+
+
+# ============================================================
+# 识图结果页（P1-8）：可分享、带筛选
+# ============================================================
+def _num(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _filter_products(products, args):
+    platform = (args.get('platform') or '').strip().lower()
+    pmin, pmax = _num(args.get('pmin')), _num(args.get('pmax'))
+    msold = _num(args.get('msold'))
+    sort = (args.get('sort') or '').strip()
+
+    rows = []
+    for item in products:
+        if platform and item.get('platform') != platform:
+            continue
+        total = float(item.get('total_usd') or 0)
+        if pmin is not None and total < pmin:
+            continue
+        if pmax is not None and total > pmax:
+            continue
+        if msold is not None and float(item.get('sold') or 0) < msold:
+            continue
+        rows.append(item)
+
+    if sort == 'price_asc':
+        rows.sort(key=lambda x: float(x.get('total_usd') or 0))
+    elif sort == 'price_desc':
+        rows.sort(key=lambda x: float(x.get('total_usd') or 0), reverse=True)
+    elif sort == 'sold_desc':
+        rows.sort(key=lambda x: float(x.get('sold') or 0), reverse=True)
+    elif sort == 'rating_desc':
+        rows.sort(key=lambda x: float(x.get('rating') or 0), reverse=True)
+    return rows
+
+
+@scan_bp.route('/scan/<scan_id>')
+def scan_result(scan_id):
+    """只读结果页：任何人拿到链接都能看（不包含上传原图）"""
+    lang = i18n.detect_lang(request.args.get('lang'), session.get('lang'), request.cookies.get('lang'))
+    session['lang'] = lang
+    record = library.get_scan(scan_id)
+    if not record:
+        abort(404)
+
+    products = record['products'] or []
+    orders.remember(products)
+    filtered = _filter_products(products, request.args)
+
+    return _render(
+        lang, 'scan/result.html',
+        record=record,
+        detected=record['detected'],
+        products=filtered,
+        total_count=len(products),
+        filters={
+            'platform': (request.args.get('platform') or '').strip().lower(),
+            'pmin': request.args.get('pmin') or '',
+            'pmax': request.args.get('pmax') or '',
+            'msold': request.args.get('msold') or '',
+            'sort': request.args.get('sort') or '',
+        },
+        title=(record['detected'].get('title_zh') if lang == 'zh' else record['detected'].get('title_en'))
+              or record['detected'].get('title_zh') or record['detected'].get('title_en') or 'Scan result',
+        share_url=url_for('scan.scan_result', scan_id=scan_id, _external=True),
+    )
+
+
+@scan_bp.route('/feedback', methods=['POST'])
+def feedback():
+    """「不是同款」反馈，为以后同款聚类积累标注"""
+    payload = request.get_json(silent=True) or request.form
+    scan_id = (payload.get('scan_id') or '')[:32]
+    product_id = (payload.get('product_id') or '')[:32]
+    reason = (payload.get('reason') or 'not_same')[:32]
+    user = g.get('user') or {}
+    if not product_id:
+        return jsonify(ok=False, error='missing_product'), 400
+    try:
+        db.insert(
+            'INSERT INTO dg_feedback (scan_id, product_id, user_id, reason, created_at) '
+            'VALUES (%s, %s, %s, %s, NOW())',
+            (scan_id, product_id, user.get('id'), reason),
+        )
+    except Exception as exc:
+        logger.warning('反馈写入失败: %s', exc)
+        return jsonify(ok=False, error='db_error'), 500
+    return jsonify(ok=True)

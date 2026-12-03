@@ -28,6 +28,17 @@
         <button class="nav-toggle" id="nav-toggle" type="button" aria-label="{{ t('nav_toggle') }}">☰</button>
 
         <nav class="nav" id="nav">
+            <details class="lang-menu currency-menu">
+                <summary class="lang-summary" aria-label="Currency">
+                    <span class="lang-code">{{ currency }}</span>
+                </summary>
+                <div class="lang-list" role="menu">
+                    {% for code, sym, name in currencies %}
+                    <a class="lang-item{{ ' is-active' if code == currency }}" href="{{ currency_url(code) }}"
+                       title="{{ name }}" role="menuitem">{{ code }} {{ sym }}</a>
+                    {% endfor %}
+                </div>
+            </details>
             <details class="lang-menu">
                 <summary class="lang-summary" aria-label="{{ t('lang_switch') }}">
                     <span class="lang-globe" aria-hidden="true">🌐</span>
@@ -47,6 +58,9 @@
             <a class="nav-link" href="{{ url_for('scan.index') }}">{{ t('nav_scan') }}</a>
             {% if g.user %}
                 <a class="nav-link" href="{{ url_for('account.profile') }}">{{ t('nav_account') }}</a>
+                {% if g.user.role == 'admin' %}
+                <a class="nav-link" href="{{ url_for('admin.dashboard') }}">Admin</a>
+                {% endif %}
                 <span class="nav-user">
                     {% if g.user.avatar_url %}<img class="nav-avatar" src="{{ g.user.avatar_url }}" alt="">{% else %}{{ g.user.avatar }}{% endif %}
                     {{ g.user.nickname }}

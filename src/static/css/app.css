@@ -426,6 +426,32 @@ html[data-theme="light"] .favorite-thumb { background: #f1f1ea; }
 .account-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .addr-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
+
+/* ---------- 识图结果页 / 筛选 ---------- */
+.result-wrap { max-width: 1100px; margin: 20px auto 50px; }
+.result-head { margin-bottom: 16px; }
+.share-row { display: flex; gap: 8px; align-items: center; margin-top: 12px; max-width: 620px; }
+.share-row .input { flex: 1 1 auto; font-size: 12.5px; }
+.filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin: 16px 0 20px; }
+.filter-field { display: flex; flex-direction: column; gap: 5px; min-width: 120px; }
+.filter-field .input, .filter-field .select { width: 100%; }
+.card-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.feedback-btn:disabled { opacity: .55; }
+
+
+/* ---------- 运营后台 ---------- */
+.admin-wrap { max-width: 1180px; margin: 18px auto 50px; }
+.admin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 18px; }
+.stat-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.stat-card b { font-size: 20px; }
+.admin-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.admin-filter { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.select-sm { padding: 5px 8px; font-size: 12.5px; }
+.table-scroll { overflow-x: auto; }
+.admin-table td, .admin-table th { white-space: nowrap; font-size: 13px; }
+.inline-form { display: inline-flex; gap: 6px; align-items: center; }
+@media (max-width: 720px) { .admin-stats { grid-template-columns: 1fr 1fr; } }
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 860px) {
     .grid-2, .grid-3 { grid-template-columns: 1fr; }
