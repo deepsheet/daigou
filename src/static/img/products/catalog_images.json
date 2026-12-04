@@ -1,0 +1,88 @@
+{
+  "sneakers": [
+    "sneakers-1.jpg",
+    "sneakers-2.jpg",
+    "sneakers-3.jpg",
+    "sneakers-4.jpg",
+    "sneakers-5.jpg",
+    "sneakers-6.jpg",
+    "sneakers-7.jpg",
+    "sneakers-8.jpg"
+  ],
+  "tote": [
+    "tote-1.jpg",
+    "tote-2.jpg",
+    "tote-3.jpg",
+    "tote-4.jpg",
+    "tote-5.jpg",
+    "tote-6.jpg",
+    "tote-7.jpg",
+    "tote-8.jpg"
+  ],
+  "earbuds": [
+    "earbuds-1.jpg",
+    "earbuds-2.jpg",
+    "earbuds-3.jpg",
+    "earbuds-4.jpg",
+    "earbuds-5.jpg",
+    "earbuds-6.jpg",
+    "earbuds-7.jpg",
+    "earbuds-8.jpg"
+  ],
+  "keyboard": [
+    "keyboard-1.jpg",
+    "keyboard-2.jpg",
+    "keyboard-3.jpg",
+    "keyboard-4.jpg",
+    "keyboard-5.jpg",
+    "keyboard-6.jpg"
+  ],
+  "headset": [
+    "headset-1.jpg",
+    "headset-2.jpg",
+    "headset-3.jpg",
+    "headset-4.jpg",
+    "headset-5.jpg",
+    "headset-6.jpg"
+  ],
+  "mouse": [
+    "mouse-1.jpg",
+    "mouse-2.jpg",
+    "mouse-3.jpg",
+    "mouse-4.jpg",
+    "mouse-5.jpg",
+    "mouse-6.jpg"
+  ],
+  "tshirt": [
+    "tshirt-1.jpg",
+    "tshirt-2.jpg",
+    "tshirt-3.jpg",
+    "tshirt-4.jpg",
+    "tshirt-5.jpg",
+    "tshirt-6.jpg"
+  ],
+  "watch": [
+    "watch-1.jpg",
+    "watch-2.jpg",
+    "watch-3.jpg",
+    "watch-4.jpg",
+    "watch-5.jpg",
+    "watch-6.jpg"
+  ],
+  "backpack": [
+    "backpack-1.jpg",
+    "backpack-2.jpg",
+    "backpack-3.jpg",
+    "backpack-4.jpg",
+    "backpack-5.jpg",
+    "backpack-6.jpg"
+  ],
+  "generic": [
+    "generic-1.jpg",
+    "generic-2.jpg",
+    "generic-3.jpg",
+    "generic-4.jpg",
+    "generic-5.jpg",
+    "generic-6.jpg"
+  ]
+}

@@ -39,6 +39,7 @@
             checkoutBase: root.dataset.checkoutBase,
             detailBase: root.dataset.detailBase,
             mockProduct: root.dataset.badgeMockProduct,
+            subcatOnly: root.dataset.subcatOnly || 'Only {label}',
             noteFallback: root.dataset.noteFallback
         }
     };
@@ -191,6 +192,9 @@
         if (detected.brand) attrs.push(detected.brand);
         if (detected.color) attrs.push(detected.color);
         if (detected.material) attrs.push(detected.material);
+        if (payload.meta && payload.meta.subcategory_label && cfg.labels.subcatOnly) {
+            attrs.push(cfg.labels.subcatOnly.replace('{label}', payload.meta.subcategory_label));
+        }
         if (typeof detected.confidence === 'number') {
             attrs.push(Math.round(detected.confidence * 100) + '%');
         }

@@ -361,6 +361,40 @@ python -m unittest tests.test_sources tests.test_p1 -v
 ### 标题多语化补齐
 
 `scripts/translate_titles.py` 已把全部商品标题翻成 es/fr/de（31 个商品，缓存复用）。
+
+## 识别品类收敛与图片匹配
+
+### 只展示同类商品
+
+识图结果会先归一化到子品类，再**只返回同一子品类**的商品：
+
+| 子品类 | 触发关键词（中/英） |
+| --- | --- |
+| `headset` 头戴式 | 头戴、耳罩、over-ear、headphones、headset |
+| `earbuds` 入耳式 | 入耳、耳塞、earbud、tws、airpods、真无线 |
+| `keyboard` | 键盘、keyboard、keycap |
+| `mouse` | 鼠标、mouse |
+| `sneakers` | 鞋、sneaker、shoe、靴 |
+| `tshirt` | T恤、short sleeve、shirt、卫衣 |
+| `watch` | 手表、手环、watch、smartwatch |
+| `backpack` | 双肩包、背包、backpack |
+| `tote` | 托特、帆布包、tote、handbag |
+
+实测：上传键盘照片 → 识别「Black Plastic Keyboard」→ 6 个键盘商品，全部 `keyboard-*.jpg`；
+上传头戴耳机照片 → 只出头戴式，不会混入入耳式；上传入耳式 → 只出入耳式。
+结果页会显示 `Only Keyboards` 之类的收敛标签。
+
+### 图片与品类一致
+
+| 品类 | 图片来源 |
+| --- | --- |
+| sneakers / tote / earbuds | Wikimedia Commons 实拍（原有 24 张） |
+| keyboard / headset | Wikimedia Commons 实拍裁剪生成变体 |
+| mouse / tshirt / watch / backpack / generic | `scripts/build_catalog_images.py` 本地生成的同风格示意图 |
+
+> 说明：淘宝/拼多多的商品图有防盗链和版权限制，不能直接抓取热链。接入 1688/联盟 API 后，
+> `image` 字段直接换成平台给的商品图即可，前端与字段不用改。
+> 图片重建脚本：`python scripts/build_catalog_images.py`。
 ## 首页（深色商城风格）
 
 `/` 是一屏深色商城首页，数据来自 `src/services/catalog.py` 的 `marketplace_feed()`：

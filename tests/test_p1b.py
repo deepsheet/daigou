@@ -78,3 +78,31 @@ class AdminAccessTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SubcategoryTest(unittest.TestCase):
+    def test_detection(self):
+        from src.services.sources import mock as m
+        self.assertEqual(m.subcategory_for({'title_zh': '头戴式无线耳机'}), 'headset')
+        self.assertEqual(m.subcategory_for({'title_zh': '入耳式蓝牙耳机'}), 'earbuds')
+        self.assertEqual(m.subcategory_for({'title_zh': '机械键盘 87键'}), 'keyboard')
+        self.assertEqual(m.subcategory_for({'title_zh': '无线鼠标'}), 'mouse')
+        self.assertEqual(m.subcategory_for({'title_en': 'Gaming Headset'}), 'headset')
+
+    def test_only_same_category(self):
+        from src.services.sources import mock as m
+        rows = m.MockSource().search_by_image({'title_zh': '机械键盘'})
+        self.assertTrue(rows)
+        self.assertTrue(all(r['subcategory'] == 'keyboard' for r in rows))
+        self.assertTrue(all('keyboard-' in r['image'] for r in rows))
+
+        headsets = m.MockSource().search_by_image({'title_zh': '头戴式耳机'})
+        self.assertTrue(all(r['subcategory'] == 'headset' for r in headsets))
+        self.assertTrue(all('headset-' in r['image'] for r in headsets))
+        self.assertFalse(any('earbuds-' in r['image'] for r in headsets))
+
+    def test_catalog_filters(self):
+        from src.services import catalog
+        rows = catalog.search({'title_zh': '机械键盘'})
+        self.assertTrue(rows)
+        self.assertTrue(all(r.get('subcategory') == 'keyboard' for r in rows))

@@ -32,3 +32,10 @@
 | sneakers-7.jpg | File:On Cloud Running Shoes.jpg | - | https://commons.wikimedia.org/wiki/File:On_Cloud_Running_Shoes.jpg |
 | tote-5.jpg | File:"Votes For Women" Canvas Bag, ca. 1920 (4359286695).jpg | - | https://commons.wikimedia.org/wiki/File:%22Votes_For_Women%22_Canvas_Bag,_ca._1920_(4359286695).jpg |
 | tote-8.jpg | File:Totebag.jpg | - | https://commons.wikimedia.org/wiki/File:Totebag.jpg |
+
+## 2026-12 新增品类图
+
+- `keyboard-*.jpg`：由 Wikimedia Commons 的 `Dell_keyboard.jpg` 裁剪生成（生产使用前请核对文件页的许可协议）
+- `headset-*.jpg`：由 Wikimedia Commons 的 `Headphones.jpg` 裁剪生成（同上）
+- `mouse-*.jpg`、`tshirt-*.jpg`、`watch-*.jpg`、`backpack-*.jpg`、`generic-*.jpg`：
+  本地 Pillow 生成的扁平示意图（`scripts/build_catalog_images.py`），无第三方版权

@@ -18,7 +18,7 @@ import time
 from config import settings
 from src.logger import logger
 from src.services.sources import SourceError, get_source
-from src.services.sources.mock import MockSource, scenario_for  # noqa: F401  (对外保持兼容)
+from src.services.sources.mock import MockSource, scenario_for, subcategory_for, subcategory_label  # noqa: F401
 
 # ============================================================
 # 首页橱窗：海内外价对比（固定用演示数据，保证首页不抖）
@@ -102,15 +102,33 @@ def _finalize(rows, limit):
     return unique[:limit]
 
 
+def _keep_same_subcategory(rows, sub):
+    """识别出子品类时，只保留同类商品（头戴耳机不会混入入耳式）"""
+    if not sub:
+        return rows
+    same = []
+    for row in rows:
+        row_sub = row.get('subcategory') or subcategory_for(row)
+        row['subcategory'] = row_sub
+        if row_sub == sub:
+            same.append(row)
+    return same or rows
+
+
 def search(detected, limit=20):
     """识图结果 → 商品列表（聚合层统一入口，前端不用改）"""
-    rows = _collect('image', detected or {}, limit)
+    detected = detected or {}
+    rows = _collect('image', detected, limit)
+    sub = detected.get('subcategory') or subcategory_for(detected)
+    rows = _keep_same_subcategory(rows, sub)
     return _finalize(rows, limit)
 
 
 def search_keyword(keyword, limit=20):
     """关键词搜索（首页搜索框用）"""
-    rows = _collect('keyword', (keyword or '').strip(), limit)
+    keyword = (keyword or '').strip()
+    rows = _collect('keyword', keyword, limit)
+    rows = _keep_same_subcategory(rows, subcategory_for(keyword))
     return _finalize(rows, limit)
 
 

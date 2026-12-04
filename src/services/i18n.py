@@ -1163,3 +1163,14 @@ REVIEW_STRINGS = {
 }
 for _code, _extra in REVIEW_STRINGS.items():
     STRINGS.setdefault(_code, {}).update(_extra)
+
+
+SUBCAT_STRINGS = {
+    'en': {'subcat_only': 'Only {label}'},
+    'zh': {'subcat_only': '仅限 {label}'},
+    'es': {'subcat_only': 'Solo {label}'},
+    'fr': {'subcat_only': 'Seulement {label}'},
+    'de': {'subcat_only': 'Nur {label}'},
+}
+for _code, _extra in SUBCAT_STRINGS.items():
+    STRINGS.setdefault(_code, {}).update(_extra)
