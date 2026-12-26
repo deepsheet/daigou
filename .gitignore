@@ -3,6 +3,7 @@ config/dbconfig.py
 config/llmconfig.py
 config/oauthconfig.py
 config/mailconfig.py
+config/ali1688config.py
 .env
 
 # 部署脚本：含服务器地址与 SSH 密钥路径，只在本地维护
@@ -11,6 +12,8 @@ deploy.sh
 # ===== 运行时产物 =====
 logs/
 userdata/
+# 1688 商品图转存目录（同步时生成，随便重下）
+src/static/img/mirror/
 __pycache__/
 *.pyc
 venv/
@@ -18,5 +21,6 @@ venv/
 # ===== 本地临时与系统文件 =====
 temp/
 debug/
+tests/_tmp/
 .DS_Store
 .waylog/

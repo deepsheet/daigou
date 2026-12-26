@@ -190,7 +190,14 @@ def health():
         logger.debug('health db check failed: %s', exc)
     conf = vision.load_settings()
     vision_mode = conf['provider'] if conf['api_key'] else 'mock'
-    return jsonify(status='ok', service=settings.SITE_NAME_EN, db=db_ok, vision=vision_mode)
+    try:
+        from src.services.sources import ali1688 as ali1688_source
+        # 只暴露「接没接上」，不暴露接口名等内部配置
+        ali1688_status = {'configured': ali1688_source.status()['configured']}
+    except Exception:  # 配置读不出来也不能影响健康检查
+        ali1688_status = {'configured': False}
+    return jsonify(status='ok', service=settings.SITE_NAME_EN, db=db_ok, vision=vision_mode,
+                   ali1688=ali1688_status)
 
 
 @app.route('/currency/<code>')

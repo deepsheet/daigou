@@ -70,6 +70,30 @@
     </section>
 
     <section class="card">
+        <div class="admin-section-head">
+            <h2>1688 integration</h2>
+            <span class="pill {{ 'pill-ok' if ali1688.configured else 'pill-warn' }}">
+                {{ 'appkey configured' if ali1688.configured else 'no appkey' }}
+            </span>
+        </div>
+        <p class="muted small">
+            mode <code>{{ ali1688.mode or 'auto' }}</code> ·
+            {{ ali1688.search_api or '—' }} ·
+            price lock {{ settings.ALI1688_PRICE_LOCK_DAYS }}d ·
+            markup {{ settings.ALI1688_PRICE_MARKUP }}
+        </p>
+        <section class="admin-stats">
+            <div class="stat-card"><span class="muted small">Synced SKUs</span><b>{{ ali1688.total or 0 }}</b></div>
+            <div class="stat-card"><span class="muted small">Authorized</span><b>{{ ali1688.authorized or 0 }}</b></div>
+            <div class="stat-card"><span class="muted small">On shelf</span><b>{{ ali1688.active or 0 }}</b></div>
+            <div class="stat-card"><span class="muted small">Last sync (UTC)</span><b class="small">{{ ali1688.last_sync.strftime('%Y-%m-%d %H:%M') if ali1688.last_sync else 'never' }}</b></div>
+        </section>
+        {% if not ali1688.configured %}
+        <p class="empty">Fill appkey/appsecret in <code>config/ali1688config.py</code>, then run <code>python scripts/sync_1688.py</code>.</p>
+        {% endif %}
+    </section>
+
+    <section class="card">
         <h2>Users</h2>
         <div class="table-scroll">
         <table class="table admin-table">

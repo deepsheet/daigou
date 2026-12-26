@@ -17,7 +17,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from src.common import db
 from src.common.auth import admin_required
 from src.logger import logger
-from src.services import i18n, notifications, orders
+from src.services import ali1688_sync, i18n, notifications, orders
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -66,6 +66,12 @@ def dashboard():
     scans = db.query_all(
         'SELECT scan_id, mode, detected, created_at FROM dg_scans ORDER BY id DESC LIMIT 30'
     )
+    try:
+        ali1688_status = ali1688_sync.config_status()
+    except Exception as exc:  # 数据库没初始化 / 配置没填，都不该让后台打不开
+        logger.warning('读取 1688 对接状态失败: %s', exc)
+        ali1688_status = {'configured': False, 'total': 0, 'authorized': 0, 'active': 0,
+                          'last_sync': None, 'error': str(exc), 'image_dir': ''}
     for row in scans:
         try:
             import json
@@ -83,6 +89,7 @@ def dashboard():
         order_rows=order_rows,
         users=users,
         scans=scans,
+        ali1688=ali1688_status,
         next_statuses={row['order_no']: orders.next_statuses(row['status']) for row in order_rows},
         t=lambda key, **kw: i18n.t(lang, key, **kw),
     )

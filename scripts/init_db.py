@@ -32,6 +32,7 @@ DATABASE = DB_CONFIG.get('database', 'daigou')
 TABLES = [
     'dg_users',
     'dg_products',
+    'dg_1688_catalog',
     'dg_orders',
     'dg_order_events',
     'dg_scans',
@@ -187,6 +188,20 @@ CREATE TABLE IF NOT EXISTS dg_reviews (
   created_at DATETIME,
   UNIQUE KEY uniq_user_product (user_id, product_id),
   KEY idx_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+
+CREATE TABLE IF NOT EXISTS dg_1688_catalog (
+  offer_id VARCHAR(32) PRIMARY KEY,
+  payload LONGTEXT NOT NULL,
+  title VARCHAR(255) NOT NULL DEFAULT '',
+  cost_cny DECIMAL(10,2) NOT NULL DEFAULT 0,
+  retail_usd DECIMAL(10,2) NOT NULL DEFAULT 0,
+  authorized TINYINT NOT NULL DEFAULT 0,
+  status VARCHAR(16) NOT NULL DEFAULT 'active',
+  synced_at DATETIME NULL,
+  updated_at DATETIME,
+  KEY idx_synced (synced_at),
+  KEY idx_status_retail (status, retail_usd)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 """
 

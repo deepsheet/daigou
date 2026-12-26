@@ -35,6 +35,7 @@ curl http://127.0.0.1:8004/api/health
 | `config/settings.py` | 应用行为参数（唯一随部署同步的 config 文件，全部支持 `DG_` 环境变量覆盖） |
 | `config/dbconfig.py` | MySQL / Redis 连接信息（**不参与仓库与部署同步**，仓库只提供 `dbconfig.example.py`） |
 | `config/llmconfig.py` | 模型 API Key，后续识图直接取用（**不参与仓库与部署同步**，仓库只提供 `llmconfig.example.py`） |
+| `config/ali1688config.py` | 1688 开放平台 appkey / appsecret（**不参与仓库与部署同步**，仓库只提供 `ali1688config.example.py`） |
 | `config/oauthconfig.py` | Google 登录的 client_id / secret（**不参与仓库与部署同步**，仓库只提供 `oauthconfig.example.py`） |
 | `src/web_server.py` | 应用入口：session、请求钩子、蓝图注册、健康检查、错误页 |
 | `src/common/db.py` | pymysql 封装：请求级连接复用、`query_*` / `execute` / `insert` / `transaction` |
@@ -45,6 +46,12 @@ curl http://127.0.0.1:8004/api/health
 | `src/account/google.py` | Google 登录路由（授权跳转、回调、建号/绑定） |
 | `src/scan/` | 拍照识货（上传页 + `/api/scan`） |
 | `src/services/` | 业务服务层空壳，后续识图、商品检索、汇率换算放这里 |
+| `src/services/sources/ali1688.py` | 1688 开放平台客户端（param2 签名）+ 商品映射 + 授权判定 |
+| `src/services/ali1688_sync.py` | 1688 同步：授权过滤 → 价格锁定 → 图片转存 → 落库 |
+| `src/services/pricing.py` | 成本价 → 前台零售价的定价规则（纯函数） |
+| `src/services/media.py` | 商品图转存（域名白名单 + 文件头校验） |
+| `scripts/sync_1688.py` | 1688 同步 CLI（`--dry-run` 可演练） |
+| `docs/1688对接.md` | 1688 对接运行手册（申请、配置、同步、排错） |
 | `src/templates/` | Jinja2 模板（`base.html` + 首页 + 账号 + 错误页） |
 | `src/static/` | 原生 CSS / JS，无前端构建 |
 | `scripts/init_db.py` | 建库建表、管理员种子（幂等，`--drop` 重建） |
@@ -205,6 +212,31 @@ python -m unittest tests.test_sources -v
 ```
 
 覆盖：数据源字段契约、1688 fixture 映射、mock/live/auto 三种模式与降级、去重与排序。
+
+## P2：1688 对接（货源 → 本站商品）
+
+完整运行手册见 [`docs/1688对接.md`](docs/1688对接.md)，这里只列最短路径：
+
+```bash
+cp config/ali1688config.example.py config/ali1688config.py   # 填 appkey/appsecret
+python scripts/init_db.py                                    # 建 dg_1688_catalog
+python scripts/sync_1688.py --dry-run --keyword 帆布鞋        # 先看会同步什么
+python scripts/sync_1688.py --keyword 帆布鞋 --limit 50
+DG_ALI1688_MODE=catalog bash restart.sh                     # 前台改读本地同步表
+```
+
+三件必须知道的事：
+
+1. **只上架有授权的货**。同步时强制保留 `authorized=True`（跨境专供 / 分销标记），
+   普通 1688 商品不授权第三方站点展示，一律丢弃；`--allow-unknown` 才放行并标记未授权。
+2. **价格锁定**。成本 → 加价率 → 凑 `.99` → 写 `price_locked_at`，
+   `DG_ALI1688_PRICE_LOCK_DAYS`（默认 30 天）内供应商改价不影响前台；锁价低于成本时立即重算。
+3. **图片转存**。alicdn 防盗链 + 图片版权，同步时下载到 `src/static/img/mirror/1688/`，
+   只允许 alicdn 的 https 地址，校验 Content-Type / 大小 / 文件头。
+
+没有 Key 也能验证过滤逻辑：`DG_1688_FIXTURE=tests/fixtures/1688_search.json`（fixture 无授权标记，会被全部挡掉）。
+
+单测：`python -m unittest tests.test_ali1688 -v`（不联网、不连库）。
 
 ## P1：邮件通知 / 订单自动推进 / 超时提醒 / 价格提醒
 

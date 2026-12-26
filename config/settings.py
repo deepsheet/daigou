@@ -31,6 +31,13 @@ def _env_bool(key, default):
     return val.strip().lower() in ('1', 'true', 'yes', 'on')
 
 
+def _env_float(key, default):
+    try:
+        return float(os.environ.get(key, default))
+    except (TypeError, ValueError):
+        return default
+
+
 # ============================================================
 # 站点信息
 # ============================================================
@@ -89,3 +96,28 @@ AUTO_SHIP_HOURS = _env_int('DG_AUTO_SHIP_HOURS', 72)
 AUTO_DELIVER_HOURS = _env_int('DG_AUTO_DELIVER_HOURS', 168)
 # paid 超过这个小时数还没采购，就发一次超时提醒
 PAID_REMINDER_HOURS = _env_int('DG_PAID_REMINDER_HOURS', 12)
+
+
+# ============================================================
+# 1688 开放平台对接（密钥在 config/ali1688config.py，这里只放行为参数）
+# ============================================================
+# 取数模式：auto（fixture → API）/ api / catalog（只读本地同步表）/ fixture
+ALI1688_MODE = _env_str('DG_ALI1688_MODE', 'auto').strip().lower()
+# 前台定价：成本（美元）× 加价率 + 处理费，且不低于成本 + 最低毛利
+ALI1688_PRICE_MARKUP = _env_float('DG_ALI1688_PRICE_MARKUP', 1.35)
+ALI1688_HANDLING_USD = _env_float('DG_ALI1688_HANDLING_USD', 0.0)
+ALI1688_MIN_MARGIN_USD = _env_float('DG_ALI1688_MIN_MARGIN_USD', 0.5)
+ALI1688_CHARM_PRICING = _env_bool('DG_ALI1688_CHARM_PRICING', True)
+# 价格锁定天数：这段时间内供应商改价不影响前台；0 表示永不过期
+ALI1688_PRICE_LOCK_DAYS = _env_int('DG_ALI1688_PRICE_LOCK_DAYS', 30)
+
+# 同步：关键词（逗号分隔）、单关键词条数、多久没同步就下架
+ALI1688_SYNC_KEYWORDS = _env_str('DG_ALI1688_SYNC_KEYWORDS', '')
+ALI1688_SYNC_LIMIT = _env_int('DG_ALI1688_SYNC_LIMIT', 20)
+ALI1688_STALE_DAYS = _env_int('DG_ALI1688_STALE_DAYS', 14)
+
+# 图片转存到本站静态目录（不能热链 1688 的图片）
+ALI1688_IMAGE_MIRROR = _env_bool('DG_ALI1688_IMAGE_MIRROR', True)
+ALI1688_IMAGE_DIR = _env_str('DG_ALI1688_IMAGE_DIR', 'src/static/img/mirror/1688')
+ALI1688_IMAGE_URL_PREFIX = _env_str('DG_ALI1688_IMAGE_URL_PREFIX', '/static/img/mirror/1688')
+ALI1688_IMAGE_MAX_KB = _env_int('DG_ALI1688_IMAGE_MAX_KB', 2048)
